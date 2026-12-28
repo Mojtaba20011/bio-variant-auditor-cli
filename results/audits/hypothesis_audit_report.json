@@ -1,0 +1,65 @@
+{
+  "schema_version": "3.0",
+  "stage": "02_hypothesis_auditor",
+  "severity_counts": {
+    "BLOCKER": 0,
+    "MAJOR": 0,
+    "MINOR": 0
+  },
+  "blockers": [],
+  "perturbation_runs": {
+    "H2_chromosome_strata": [
+      {
+        "perturbation": "control_stratum=chr17_only",
+        "hg002_pass": 106992,
+        "hg002_blindspot_rate": 0.07881,
+        "odds_ratio": 2.8417,
+        "fisher_p_display": "< 1e-300",
+        "passed": true
+      },
+      {
+        "perturbation": "control_stratum=chr10_only",
+        "hg002_pass": 210970,
+        "hg002_blindspot_rate": 0.078793,
+        "odds_ratio": 2.8424,
+        "fisher_p_display": "< 1e-300",
+        "passed": true
+      }
+    ],
+    "H3_threshold_sweeps": [
+      {
+        "perturbation": "skew=0.85,low_vaf_max=0.08",
+        "spikein_recall": 1.0,
+        "clean_fpr": 0.0,
+        "passed": true
+      },
+      {
+        "perturbation": "skew=0.9,low_vaf_max=0.1",
+        "spikein_recall": 1.0,
+        "clean_fpr": 0.0,
+        "passed": true
+      },
+      {
+        "perturbation": "skew=0.95,low_vaf_max=0.15",
+        "spikein_recall": 1.0,
+        "clean_fpr": 0.0,
+        "passed": true
+      }
+    ]
+  },
+  "handoff_items": {
+    "verdict_counts": {
+      "ROBUST": 3,
+      "CONTEXT_OR_PROXY_DEPENDENT": 0,
+      "FRAGILE": 0,
+      "ARTIFACT_OR_CONFOUNDED": 0
+    },
+    "non_robust_entities": [],
+    "untested_space": [
+      "Tandem-repeat left-alignment across full 3 GB GRCh38 FASTA (tested on mini-FASTA unit test; default benchmark uses trimmed_only mode).",
+      "Real somatic FFPE tumor cohort validation with orthogonal matched-normal sequencing (H3 uses controlled calibration spike-ins).",
+      "Multi-sample cohort VCF auditing beyond primary sample column (cols[9]).",
+      "Population-level variance across multiple unrelated human genomes beyond HG002/NA24385."
+    ]
+  }
+}

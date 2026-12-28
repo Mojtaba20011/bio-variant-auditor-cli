@@ -1,0 +1,40 @@
+{
+  "schema_version": "3.0",
+  "stage": "01_metadata_forensics",
+  "severity_counts": {
+    "BLOCKER": 0,
+    "MAJOR": 0,
+    "MINOR": 2
+  },
+  "blockers": [],
+  "warnings": [
+    {
+      "code": "CLINVAR_BARE_CONTIG_STYLE",
+      "message": "clinvar.vcf.gz uses VCFv4.1 with bare contigs (17, 10) while GIAB VCFs/BEDs use VCFv4.2 with chr-prefixed contigs (chr17, chr10). Handled explicitly by canonicalize_contig() with mismatch counter."
+    },
+    {
+      "code": "CLINVAR_EMPTY_ALT_ROWS",
+      "message": "152 records in the ClinVar chr17+chr10 slice carry ALT='.' and are explicitly skipped and counted (not silently dropped)."
+    }
+  ],
+  "ontology": {
+    "design_shape": "Tool validation and forensic benchmarking (not case/control differential analysis): H1 concordance rescue, H2 GRCh38 blind-spot stratification comparison, H3 controlled artifact sensitivity calibration.",
+    "reference_build": "GRCh38",
+    "unit_of_independence": "N=1 human reference genome (HG002/NA24385) for H2 and H3 negative control; n=452,460 ClinVar variant records, n=27,939 CMRG PASS variants, n=317,962 HG002 chr17+chr10 PASS variants."
+  },
+  "verified_files_count": 6,
+  "handoff_items": {
+    "blind_spots": [
+      "H2 evaluates a single reference individual (HG002/NA24385) on chr17+chr10 vs. full CMRG v1.00; results characterize genomic stratification burden, not population-level cohort variance.",
+      "Public GIAB VCFs omit somatic tumor F1R2/F2R1 read-pair orientation counts; H3 therefore pairs real clean HG002 calls (negative control) with a synthetic Controlled Sensitivity Calibration Panel (60 injected PASS artifacts).",
+      "clinvar.vcf.gz chr17+chr10 contains 0 naturally unnormalized and 0 naturally multi-allelic rows in the current release; those H1 sub-panels are ClinVar-derived representation stress tests.",
+      "Default normalization runs in trimmed_only mode without a 3 GB GRCh38 FASTA; tandem-repeat left-alignment requires --fasta.",
+      "tracemalloc measures Peak Python Heap (0.719 MB) for stream_vcf() and excludes C-library gzip buffers / OS page cache."
+    ],
+    "counterfactual_qc_questions": [
+      "Does H2 CMRG blind-spot enrichment hold independently against HG002 chr17 alone and chr10 alone (checking chromosome-specific bias)?",
+      "Does H3 recall and clean negative-control FPR remain stable when perturbing strand_bias_skew (0.85, 0.90, 0.95) and ffpe_vaf_max (0.08, 0.10, 0.15)?",
+      "Does H1 negative control maintain 0 false merges when strictly verified disjoint against all real ClinVar alleles at the same locus?"
+    ]
+  }
+}

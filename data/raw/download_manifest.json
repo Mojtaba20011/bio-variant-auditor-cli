@@ -1,0 +1,64 @@
+{
+  "files": [
+    {
+      "name": "HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz",
+      "kind": "vcf",
+      "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/CMRG_v1.00/GRCh38/SmallVariant/HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz",
+      "source": "verified_sibling_project2_cache",
+      "resolved_path": "C:\\Users\\xerkx\\OneDrive\\Desktop\\bioinformatic\\github_portfolio\\clinical-variant-pseudogene-audit\\data\\raw\\HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz",
+      "size_bytes": 231237,
+      "sha256": "80f18efa283d953cfc615d30dd01b1ff80debcc46f52042b942da783acd48da2",
+      "verified": true
+    },
+    {
+      "name": "HG002_GRCh38_CMRG_smallvar_v1.00.bed",
+      "kind": "bed",
+      "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/CMRG_v1.00/GRCh38/SmallVariant/HG002_GRCh38_CMRG_smallvar_v1.00.bed",
+      "source": "verified_sibling_project2_cache",
+      "resolved_path": "C:\\Users\\xerkx\\OneDrive\\Desktop\\bioinformatic\\github_portfolio\\clinical-variant-pseudogene-audit\\data\\raw\\HG002_GRCh38_CMRG_smallvar_v1.00.bed",
+      "size_bytes": 61538,
+      "sha256": "dc77803bb474802fd3213d2f3649076dc14675d3b3c0ae3284036be09d2813f7",
+      "verified": true
+    },
+    {
+      "name": "GRCh38_segdups.bed.gz",
+      "kind": "bed",
+      "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.5/GRCh38@all/SegmentalDuplications/GRCh38_segdups.bed.gz",
+      "source": "verified_sibling_project2_cache",
+      "resolved_path": "C:\\Users\\xerkx\\OneDrive\\Desktop\\bioinformatic\\github_portfolio\\clinical-variant-pseudogene-audit\\data\\raw\\GRCh38_segdups.bed.gz",
+      "size_bytes": 65098,
+      "sha256": "09ac029a7d0d681a9f0ed6581a6bc10fc708a834bc3f91c46a9bef504f6055c5",
+      "verified": true
+    },
+    {
+      "name": "GRCh38_lowmappabilityall.bed.gz",
+      "kind": "bed",
+      "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.5/GRCh38@all/Mappability/GRCh38_lowmappabilityall.bed.gz",
+      "source": "verified_sibling_project2_cache",
+      "resolved_path": "C:\\Users\\xerkx\\OneDrive\\Desktop\\bioinformatic\\github_portfolio\\clinical-variant-pseudogene-audit\\data\\raw\\GRCh38_lowmappabilityall.bed.gz",
+      "size_bytes": 4466466,
+      "sha256": "593b1e126f9cc3d2bdeedc9ab2e61ea97fe2b21102db46d4607aa86ca0c897b0",
+      "verified": true
+    },
+    {
+      "name": "HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+      "kind": "vcf",
+      "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+      "source": "verified_sibling_project2_cache",
+      "resolved_path": "C:\\Users\\xerkx\\OneDrive\\Desktop\\bioinformatic\\github_portfolio\\clinical-variant-pseudogene-audit\\data\\raw\\HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+      "size_bytes": 156252944,
+      "sha256": "adb4d4a50048aa13353a06b84fcfcbca09a5d17525efaa4cea44f8822e81175c",
+      "verified": true
+    },
+    {
+      "name": "clinvar.vcf.gz",
+      "kind": "vcf",
+      "url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar.vcf.gz",
+      "source": "verified_sibling_project2_cache",
+      "resolved_path": "C:\\Users\\xerkx\\OneDrive\\Desktop\\bioinformatic\\github_portfolio\\clinical-variant-pseudogene-audit\\data\\raw\\clinvar.vcf.gz",
+      "size_bytes": 202509693,
+      "sha256": "f87c25d84d3dbad0ff6e90df7e4b8bba0e11b5a145cdbdd824743689e8f2d1e3",
+      "verified": true
+    }
+  ]
+}

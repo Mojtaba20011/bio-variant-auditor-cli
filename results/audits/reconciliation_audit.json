@@ -1,0 +1,275 @@
+{
+  "schema_version": "3.0",
+  "stage": "03_reviewer2_critic",
+  "severity_counts": {
+    "BLOCKER": 0,
+    "MAJOR": 0,
+    "MINOR": 0
+  },
+  "blockers": [],
+  "majors": [],
+  "minors": [],
+  "checks_passed": 58,
+  "checks_total": 58,
+  "checks": [
+    {
+      "check": "exists:pyproject.toml",
+      "ok": true
+    },
+    {
+      "check": "exists:requirements.txt",
+      "ok": true
+    },
+    {
+      "check": "exists:environment.yml",
+      "ok": true
+    },
+    {
+      "check": "exists:README.md",
+      "ok": true
+    },
+    {
+      "check": "exists:docs/STUDY_DESIGN.md",
+      "ok": true
+    },
+    {
+      "check": "exists:docs/ARCHITECTURE.md",
+      "ok": true
+    },
+    {
+      "check": "exists:docs/CLI_REFERENCE.md",
+      "ok": true
+    },
+    {
+      "check": "exists:results/report.html",
+      "ok": true
+    },
+    {
+      "check": "exists:results/audits/benchmark_summary.json",
+      "ok": true
+    },
+    {
+      "check": "exists:results/audits/metadata_forensics_report.json",
+      "ok": true
+    },
+    {
+      "check": "exists:results/audits/hypothesis_audit_report.json",
+      "ok": true
+    },
+    {
+      "check": "exists:results/tables/h1_normalization_breakdown.csv",
+      "ok": true
+    },
+    {
+      "check": "exists:results/tables/h2_giab_stratification.csv",
+      "ok": true
+    },
+    {
+      "check": "exists:results/tables/throughput_sweep.csv",
+      "ok": true
+    },
+    {
+      "check": "exists:results/figures/fig1_normalization_and_diff_rescue.png",
+      "ok": true
+    },
+    {
+      "check": "exists:results/figures/fig1_normalization_and_diff_rescue.svg",
+      "ok": true
+    },
+    {
+      "check": "exists:results/figures/fig2_giab_stratification_and_gates.png",
+      "ok": true
+    },
+    {
+      "check": "exists:results/figures/fig2_giab_stratification_and_gates.svg",
+      "ok": true
+    },
+    {
+      "check": "exists:results/figures/fig3_artifact_forensics_roc_vaf.png",
+      "ok": true
+    },
+    {
+      "check": "exists:results/figures/fig3_artifact_forensics_roc_vaf.svg",
+      "ok": true
+    },
+    {
+      "check": "exists:results/figures/fig4_cli_throughput_and_architecture.png",
+      "ok": true
+    },
+    {
+      "check": "exists:results/figures/fig4_cli_throughput_and_architecture.svg",
+      "ok": true
+    },
+    {
+      "check": "svg_editable_text:fig1_normalization_and_diff_rescue.svg",
+      "ok": true
+    },
+    {
+      "check": "svg_editable_text:fig2_giab_stratification_and_gates.svg",
+      "ok": true
+    },
+    {
+      "check": "svg_editable_text:fig3_artifact_forensics_roc_vaf.svg",
+      "ok": true
+    },
+    {
+      "check": "svg_editable_text:fig4_cli_throughput_and_architecture.svg",
+      "ok": true
+    },
+    {
+      "check": "parity:README.md:452,460",
+      "ok": true
+    },
+    {
+      "check": "parity:README.md:27,939",
+      "ok": true
+    },
+    {
+      "check": "parity:README.md:317,962",
+      "ok": true
+    },
+    {
+      "check": "parity:README.md:19.56%",
+      "ok": true
+    },
+    {
+      "check": "parity:README.md:7.88%",
+      "ok": true
+    },
+    {
+      "check": "parity:README.md:2.84",
+      "ok": true
+    },
+    {
+      "check": "parity:README.md:60/60",
+      "ok": true
+    },
+    {
+      "check": "parity:README.md:56,949",
+      "ok": true
+    },
+    {
+      "check": "disclosure_h3_calibration:README.md",
+      "ok": true
+    },
+    {
+      "check": "disclosure_trimmed_only:README.md",
+      "ok": true
+    },
+    {
+      "check": "parity:docs/STUDY_DESIGN.md:452,460",
+      "ok": true
+    },
+    {
+      "check": "parity:docs/STUDY_DESIGN.md:27,939",
+      "ok": true
+    },
+    {
+      "check": "parity:docs/STUDY_DESIGN.md:317,962",
+      "ok": true
+    },
+    {
+      "check": "parity:docs/STUDY_DESIGN.md:19.56%",
+      "ok": true
+    },
+    {
+      "check": "parity:docs/STUDY_DESIGN.md:7.88%",
+      "ok": true
+    },
+    {
+      "check": "parity:docs/STUDY_DESIGN.md:2.84",
+      "ok": true
+    },
+    {
+      "check": "parity:docs/STUDY_DESIGN.md:60/60",
+      "ok": true
+    },
+    {
+      "check": "parity:docs/STUDY_DESIGN.md:56,949",
+      "ok": true
+    },
+    {
+      "check": "disclosure_h3_calibration:docs/STUDY_DESIGN.md",
+      "ok": true
+    },
+    {
+      "check": "disclosure_trimmed_only:docs/STUDY_DESIGN.md",
+      "ok": true
+    },
+    {
+      "check": "parity:results/report.html:452,460",
+      "ok": true
+    },
+    {
+      "check": "parity:results/report.html:27,939",
+      "ok": true
+    },
+    {
+      "check": "parity:results/report.html:317,962",
+      "ok": true
+    },
+    {
+      "check": "parity:results/report.html:19.56%",
+      "ok": true
+    },
+    {
+      "check": "parity:results/report.html:7.88%",
+      "ok": true
+    },
+    {
+      "check": "parity:results/report.html:2.84",
+      "ok": true
+    },
+    {
+      "check": "parity:results/report.html:60/60",
+      "ok": true
+    },
+    {
+      "check": "parity:results/report.html:56,949",
+      "ok": true
+    },
+    {
+      "check": "disclosure_h3_calibration:results/report.html",
+      "ok": true
+    },
+    {
+      "check": "disclosure_trimmed_only:results/report.html",
+      "ok": true
+    },
+    {
+      "check": "upstream_zero_blockers:results/audits/metadata_forensics_report.json",
+      "ok": true
+    },
+    {
+      "check": "upstream_zero_blockers:results/audits/hypothesis_audit_report.json",
+      "ok": true
+    }
+  ],
+  "handoff_items": {
+    "tracked_file_sha256": {
+      "pyproject.toml": "a48ae4e1588742dcbca685445205c990c4b5fcd00d45c87e0cbd9eb984f69ca8",
+      "requirements.txt": "7047f3a1d177bd83bba1eee5e2d5f6e3319920dc6bf25b5fa8f5ebf1580b0bff",
+      "environment.yml": "79a7e9e3578d0ff552b7d2a4705eab3b783c63c43bd04d8bf75073a19c48bd98",
+      "README.md": "8e6274af53700dd3d1cf4a08d63cd6e5d289b733ed2fb2f61b5e578fe33608c8",
+      "docs/STUDY_DESIGN.md": "ed060e2085e7d698fd201dd36e72622c235b6547beef42fa00717cf3b82f455c",
+      "docs/ARCHITECTURE.md": "31da56df6e504e04ef2eee3da349181a069c0716c8fb2bda2013e63643af2524",
+      "docs/CLI_REFERENCE.md": "62296a6454990ed58ac6b289dd51882caa38cd13d7d0c68d95705bdf438862c0",
+      "results/report.html": "bcf0701de967d0928dcff83c49fa8352cbd556d6cb7bd521f9a6800eeeed2c27",
+      "results/audits/benchmark_summary.json": "106fb17aef1436c9da64aa954bedf26010ac74853147ea91105796ca544d27af",
+      "results/audits/metadata_forensics_report.json": "3ee15df9509f215359560af1861af207c5e204e155efcb8634189843c36fece3",
+      "results/audits/hypothesis_audit_report.json": "f755482e937006cf2acaea31fe86df8fcb5e0f1e37e70b5f9e7a0a47cfa71578",
+      "results/tables/h1_normalization_breakdown.csv": "41f6499f85e8ef3cbd980e492e54587039d3fcab588ea2ae1e336056ebc19588",
+      "results/tables/h2_giab_stratification.csv": "f057fd86932089415837d668aea277b368fc854e7d54d6f5ac1c59434dbde39d",
+      "results/tables/throughput_sweep.csv": "139ce6c170d00298e3596cd08c2cc0e3c1cb15497ffbb6e9beae36cb4aca7673",
+      "results/figures/fig1_normalization_and_diff_rescue.png": "c773eae488aea29a27a9995a46498b59acce089b4bb76c09778c25902efccaf8",
+      "results/figures/fig1_normalization_and_diff_rescue.svg": "33fc34cb9bce9db9be6605871140dae83ea8f0cc1568f892a30cd29ca8574344",
+      "results/figures/fig2_giab_stratification_and_gates.png": "9b150316636e1785698dfa569f4214f166a027d755d4eacce654cbb5eb4170d6",
+      "results/figures/fig2_giab_stratification_and_gates.svg": "1ca8a6f47ae84bc8cce9c16a415bbcdd43f76a458cb6a4e8bedc0341bd15009f",
+      "results/figures/fig3_artifact_forensics_roc_vaf.png": "5affb65196fc0552c49da2b9d5e24b68b8d9559c8baf99e77625509deef811eb",
+      "results/figures/fig3_artifact_forensics_roc_vaf.svg": "985860bad04b7e556e28a205280188e9379407a1f4df4367a08dff4c2dc215fa",
+      "results/figures/fig4_cli_throughput_and_architecture.png": "880ac826b155304aca79cdad77002a8028d48c09c0f00d98d3f4816546acf089",
+      "results/figures/fig4_cli_throughput_and_architecture.svg": "a264818dcb41fcf974e3a24971748c883d164df6352ecc90e82ca7c5bb742e3f"
+    },
+    "unresolved_blockers": 0
+  }
+}

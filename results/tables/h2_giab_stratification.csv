@@ -1,0 +1,3 @@
+cohort,total_records,pass_variants,titv,lowmap_rate,segdup_rate,union_blindspot_count,union_blindspot_rate,overall_status
+CMRG_v1.00,27939,27939,2.2037,0.156054,0.113247,5464,0.195569,WARN
+HG002_v4.2.1_chr17_chr10,317962,317962,2.2298,0.050377,0.049084,25055,0.078799,WARN

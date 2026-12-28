@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bio-variant-auditor"
+version = "1.0.0"
+description = "Audit-first, constant-memory CLI toolkit for clinical & somatic VCF forensics, Tan et al. allele normalization, BED stratification, and concordance diffing."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [{ name = "bio-variant-auditor contributors" }]
+keywords = [
+    "bioinformatics",
+    "vcf",
+    "variant-calling",
+    "clinical-genomics",
+    "quality-control",
+    "cli",
+    "typer",
+    "ffpe",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "typer>=0.15.0",
+    "rich>=13.8.0",
+    "pydantic>=2.7.0",
+    "scipy>=1.13.0",
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+plotting = [
+    "matplotlib>=3.8.0",
+    "seaborn>=0.13.0",
+    "pandas>=2.2.0",
+]
+fasta = [
+    "biopython>=1.83",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.8.0",
+    "matplotlib>=3.8.0",
+    "seaborn>=0.13.0",
+    "pandas>=2.2.0",
+    "biopython>=1.83",
+]
+
+[project.scripts]
+bva = "bio_variant_auditor.cli:app"
+bio-variant-auditor = "bio_variant_auditor.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: tests that stream larger benchmark slices",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/bio_variant_auditor/cli.py" = ["B008"]
