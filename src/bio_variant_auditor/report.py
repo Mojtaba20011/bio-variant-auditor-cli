@@ -236,22 +236,25 @@ def build_portfolio_html_report(
     figures_dir: Path,
     output_path: Path,
 ) -> Path:
-    """Build standalone, zero-CDN HTML benchmark report for the portfolio repository."""
+    """Build standalone HTML benchmark report (DocOnce Tactile Black style) for the portfolio repository."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig_specs = [
-        ("fig1_normalization_and_diff_rescue.png", "Figure 1: Normalization & Diff False-Negative Rescue"),
-        ("fig2_giab_stratification_and_gates.png", "Figure 2: Real GIAB HG002 v4.2.1 vs. CMRG v1.00 Stratification & QG1–QG5 Gates"),
-        ("fig3_artifact_forensics_roc_vaf.png", "Figure 3: Artifact Forensics — Clean HG002 Negative Controls vs. Controlled Calibration Spike-Ins"),
-        ("fig4_cli_throughput_and_architecture.png", "Figure 4: Constant-Memory O(1)-RAM Streaming Throughput & Integrated Triage"),
+        ("fig1_normalization_and_diff_rescue.png", "Figure 1.", "Tan et al. normalization and diff false-negative rescue."),
+        ("fig2_giab_stratification_and_gates.png", "Figure 2.", "Real GIAB HG002 v4.2.1 vs. CMRG v1.00 stratification and QG1-QG5 gates."),
+        ("fig3_artifact_forensics_roc_vaf.png", "Figure 3.", "Artifact forensics: clean HG002 negative controls vs. controlled calibration spike-ins."),
+        ("fig4_cli_throughput_and_architecture.png", "Figure 4.", "Constant-memory O(1)-RAM streaming throughput and integrated triage summary."),
     ]
     fig_html_blocks: list[str] = []
-    for fname, title in fig_specs:
+    for fname, label, cap in fig_specs:
         p = figures_dir / fname
-        uri = _embed_png_base64(p)
-        if uri:
+        if p.exists():
+            svg_name = Path(fname).with_suffix(".svg").name
             fig_html_blocks.append(
-                f"<div class='card'><h3>{html.escape(title)}</h3>"
-                f"<img src='{uri}' alt='{html.escape(title)}' style='width:100%;height:auto;border-radius:6px;'/></div>"
+                f"<figure>"
+                f"<img src='figures/{html.escape(fname)}' alt='{html.escape(label + ' ' + cap)}' />"
+                f"<figcaption><b>{html.escape(label)}</b> {html.escape(cap)} "
+                f"<a href='figures/{html.escape(svg_name)}' target='_blank'>[Vector SVG]</a></figcaption>"
+                f"</figure>"
             )
 
     h1 = summary["hypotheses"]["H1"]
@@ -262,58 +265,168 @@ def build_portfolio_html_report(
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>bio-variant-auditor-cli (bva) — Audited Portfolio Report</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>bio-variant-auditor-cli (bva): Benchmark Report</title>
 <style>
-  body {{ font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 28px auto; max-width: 1180px; color: #1f2937; background: #f8fafc; line-height: 1.5; }}
-  .hero {{ background: linear-gradient(135deg, #0f172a, #1e3a5f); color: #fff; border-radius: 12px; padding: 28px 32px; margin-bottom: 22px; }}
-  .hero h1 {{ margin: 0 0 8px 0; font-size: 1.9em; }}
-  .card {{ background: #fff; border-radius: 10px; padding: 20px 24px; margin-bottom: 18px; box-shadow: 0 1px 5px rgba(0,0,0,0.08); }}
-  .grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }}
-  .kpi {{ background: #f1f5f9; border-left: 4px solid #0072B2; padding: 12px 14px; border-radius: 6px; }}
-  .kpi .val {{ font-size: 1.35em; font-weight: 800; color: #0f172a; }}
-  .kpi .lbl {{ font-size: 0.82em; color: #475569; }}
-  table {{ width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.92em; }}
-  th, td {{ border-bottom: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; }}
-  th {{ background: #f1f5f9; }}
-  .badge {{ display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 0.82em; color: #fff; background: #009E73; }}
-  code {{ background: #eef2ff; padding: 1px 5px; border-radius: 4px; }}
+  *, *::before, *::after {{ box-sizing: border-box; }}
+  html {{ scroll-behavior: smooth; }}
+  body {{
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.58;
+    color: #4f4f4f;
+    background: #e7e7e7;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    margin: 0 auto;
+    padding: 44px 22px 56px;
+    max-width: 760px;
+  }}
+  a {{ color: #d5000d; text-decoration: none; }}
+  a:hover {{ color: #c5000c; text-decoration: underline; }}
+  h1, h2, h3 {{ color: #303030; font-weight: bold; line-height: 1.25; }}
+  h1 {{ font-size: 30px; margin: 0 0 12px; }}
+  h2 {{ font-size: 22px; margin: 34px 0 10px; scroll-margin-top: 18px; }}
+  h3 {{ font-size: 17px; margin: 22px 0 8px; }}
+  p {{ margin: 10px 0 16px; text-align: justify; text-justify: inter-word; }}
+  b, strong {{ font-weight: bold; color: #303030; }}
+  code {{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+    font-size: 0.92em;
+    color: #222;
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-shadow: none;
+  }}
+  .doc-title-block {{ text-align: center; margin-bottom: 26px; }}
+  .doc-title-block h1 {{ text-align: center; margin-bottom: 14px; }}
+  .doc-author {{ font-size: 15px; color: #303030; margin: 4px 0; }}
+  .doc-affiliation {{ font-size: 14px; color: #555; margin: 2px 0; }}
+  .doc-date {{ font-size: 14px; color: #555; margin: 12px 0 0; }}
+  .print-link {{
+    margin-left: 10px; cursor: pointer; background: none; border: none;
+    padding: 0; font: inherit; color: #d5000d; text-shadow: none;
+  }}
+  .print-link:hover {{ color: #c5000c; text-decoration: underline; }}
+  .toc {{ margin: 18px 0 28px; }}
+  .toc-links {{ line-height: 1.7; font-size: 15px; }}
+  .alert {{
+    padding: 12px 16px; margin: 18px 0 22px;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+    border: 1px solid #bababa; border-radius: 4px;
+    color: #444; background-color: #f8f8f8;
+    font-size: 15px; line-height: 1.55; text-align: justify; text-justify: inter-word;
+  }}
+  .table-wrap {{ width: 100%; overflow-x: auto; margin: 12px 0 22px; }}
+  table {{
+    width: 100%; border-collapse: collapse; border: 2px solid #d4d4d4;
+    background: #f4f4f4; font-size: 13.5px; font-variant-numeric: tabular-nums; text-shadow: none;
+  }}
+  th, td {{ border: 2px solid #dcdcdc; padding: 6px 8px; text-align: center; color: #303030; vertical-align: middle; }}
+  th {{ font-weight: 700; background: #ebebeb; white-space: nowrap; }}
+  tbody tr:hover td {{ background: #ffffff; }}
+  table.summary-grid .val {{ font-size: 15px; font-weight: bold; }}
+  figure {{ margin: 22px 0 26px; padding: 10px; background: #f8f8f8; border: 2px solid #d4d4d4; text-align: center; }}
+  figure img {{ display: block; max-width: 100%; height: auto; margin: 0 auto; background: #ffffff; cursor: zoom-in; }}
+  figcaption {{ font-size: 13.5px; color: #4f4f4f; margin-top: 8px; text-align: left; line-height: 1.48; }}
+  .badge {{
+    display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 700;
+    white-space: nowrap; border: 1px solid #6b8e78; background: #e8f0eb; color: #21402d;
+  }}
+  footer {{ margin-top: 38px; padding-top: 16px; border-top: 1px solid #c6c6c6; font-size: 13px; color: #666; text-align: center; }}
+  .lightbox {{
+    position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center;
+    background: rgba(30, 30, 30, 0.88); padding: 20px; text-shadow: none;
+  }}
+  .lightbox.open {{ display: flex; }}
+  .lightbox-inner {{
+    max-width: 94vw; max-height: 92vh; background: #f8f8f8; border: 2px solid #bababa;
+    border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 8px; position: relative;
+  }}
+  .lightbox-inner img {{ max-width: 100%; max-height: 76vh; object-fit: contain; background: #ffffff; cursor: zoom-out; }}
+  .lightbox-caption {{ font-size: 13.5px; color: #303030; line-height: 1.45; }}
+  .lightbox-close {{
+    position: absolute; top: -13px; right: -13px; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid #999; background: #f8f8f8; color: #303030; font-size: 18px; line-height: 1; cursor: pointer;
+  }}
+  @media (max-width: 600px) {{
+    body {{ padding: 24px 14px 40px; font-size: 15px; }}
+    h1 {{ font-size: 24px; }}
+    h2 {{ font-size: 19px; }}
+    p, .alert {{ text-align: left; }}
+  }}
+  @media print {{
+    body {{ background: #ffffff; color: #000000; text-shadow: none; max-width: none; padding: 0; font-size: 10pt; }}
+    .print-link, .lightbox {{ display: none !important; }}
+    figure, .alert, .table-wrap, tr {{ break-inside: avoid; }}
+    h2, h3 {{ break-after: avoid; }}
+    a {{ color: #000000; text-decoration: none; }}
+  }}
 </style>
 </head>
 <body>
-<div class="hero">
+
+<div class="doc-title-block">
   <h1>bio-variant-auditor-cli (<code>bva</code> v{html.escape(summary["tool_version"])})</h1>
-  <p>Audit-first, constant-memory O(1)-RAM Python CLI for clinical &amp; somatic VCF forensics, Tan et al. (2015) allele normalization, exact 0-based/1-based BED stratification, and concordance diffing.</p>
+  <p class="doc-author"><b>Mojtaba Rahmati</b> (<a href="mailto:mojtaba.rahmati.2001@gmail.com">mojtaba.rahmati.2001@gmail.com</a>)</p>
+  <p class="doc-affiliation">Constant-Memory O(1)-RAM VCF Auditor &middot; Tan et al. (2015) Normalization &middot; BED Stratification &middot; Diff</p>
+  <p class="doc-date">Reproducible Benchmark Report &middot; <button type="button" class="print-link" onclick="window.print()">Print / Save PDF</button></p>
 </div>
-<div class="card">
-  <h2>Executive KPI Summary (100% Reproduced from Real GRCh38 Data + Controlled H3 Calibration Panel)</h2>
-  <div class="grid">
-    <div class="kpi"><div class="val">{h1["rescued_false_negatives"]:,} / {h1["expected_equivalent_alleles"]:,}</div><div class="lbl">H1 Silent FN Rescued ({h1["rescue_rate"]:.2%})</div></div>
-    <div class="kpi"><div class="val">{h2["cmrg_blindspot_rate"]:.2%} vs. {h2["hg002_chr17_10_blindspot_rate"]:.2%}</div><div class="lbl">H2 QG5 Blind-Spot Rate (CMRG vs. HG002)</div></div>
-    <div class="kpi"><div class="val">{h3["spikein_recall"]:.2%} | FP {h3["clean_hg002_fpr"]:.2%}</div><div class="lbl">H3 Calibration Recall vs. Clean HG002 FPR</div></div>
-    <div class="kpi"><div class="val">{tp["max_variants_per_sec"]:,.0f} var/s</div><div class="lbl">O(1)-RAM Peak Throughput ({tp["peak_tracemalloc_mb_at_max"]:.2f} MB Python Heap)</div></div>
+
+<p>
+<b>Summary.</b> This report evaluates <code>bva</code> v{html.escape(summary["tool_version"])} on real GRCh38 data (ClinVar <code>chr17+chr10</code>, GIAB <code>HG002 v4.2.1</code>, and <code>CMRG v1.00</code>) paired with a controlled calibration panel for <code>FILTER=PASS</code> artifacts. Normalization and contig canonicalization rescued <b>{h1["rescued_false_negatives"]:,} / {h1["expected_equivalent_alleles"]:,}</b> alleles ({h1["rescue_rate"]:.2%}) with {h1["false_merges_on_negative_control"]} false merges. Streaming throughput reached <b>{tp["max_variants_per_sec"]:,.0f} var/s</b> at <b>{tp["peak_tracemalloc_mb_at_max"]:.2f} MB</b> peak Python heap.
+</p>
+
+<div class="table-wrap">
+  <table class="summary-grid" aria-label="Summary metrics">
+    <thead>
+      <tr>
+        <th>H1 FN Rescued</th>
+        <th>H2 Blind-Spot (CMRG vs. HG002)</th>
+        <th>H3 Recall / Clean FPR</th>
+        <th>Peak Throughput</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="val">{h1["rescued_false_negatives"]:,} / {h1["expected_equivalent_alleles"]:,} ({h1["rescue_rate"]:.2%})</td>
+        <td class="val">{h2["cmrg_blindspot_rate"]:.2%} vs. {h2["hg002_chr17_10_blindspot_rate"]:.2%}</td>
+        <td class="val">{h3["spikein_recall"]:.2%} / {h3["clean_hg002_fpr"]:.2%}</td>
+        <td class="val">{tp["max_variants_per_sec"]:,.0f} var/s ({tp["peak_tracemalloc_mb_at_max"]:.2f} MB)</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="toc">
+  <h2 id="table_of_contents">Table of contents</h2>
+  <div class="toc-links">
+    <a href="#sec-1">1. Hypothesis benchmark results (H1-H3)</a><br>
+    <a href="#sec-2">2. Benchmark figures</a><br>
   </div>
 </div>
-<div class="card">
-  <h2>Falsifiable Hypothesis Results (H1–H3)</h2>
+
+<h2 id="sec-1">1. Hypothesis benchmark results (H1-H3)</h2>
+<div class="table-wrap">
   <table>
     <thead><tr><th>ID</th><th>Benchmark Scope</th><th>Key Result</th><th>Negative Control</th><th>Verdict</th></tr></thead>
     <tbody>
       <tr>
-        <td><strong>H1</strong></td>
+        <td><b>H1</b></td>
         <td>Real ClinVar chr17+chr10 ({h1["clinvar_records"]:,} recs) + chr-prefix/unnorm/multi-allelic test</td>
         <td>Naive Jaccard {h1["naive_jaccard"]:.4f} → Normalized {h1["normalized_jaccard"]:.4f} ({h1["rescued_false_negatives"]:,} FN rescued)</td>
         <td>{h1["false_merges_on_negative_control"]} false merges across {h1["negative_control_distinct_pairs"]:,} distinct allele pairs</td>
         <td><span class="badge">{html.escape(h1["verdict"])}</span></td>
       </tr>
       <tr>
-        <td><strong>H2</strong></td>
+        <td><b>H2</b></td>
         <td>Real GIAB CMRG v1.00 ({h2["cmrg_pass_variants"]:,} PASS) vs. HG002 v4.2.1 chr17+chr10 ({h2["hg002_chr17_10_pass_variants"]:,} PASS)</td>
         <td>CMRG LowMap/SegDup = {h2["cmrg_blindspot_rate"]:.2%} vs. HG002 = {h2["hg002_chr17_10_blindspot_rate"]:.2%} (OR = {h2["odds_ratio"]:.2f}, p {html.escape(h2.get("fisher_p_display", "< 1e-300"))})</td>
         <td>Ti/Tv: CMRG {h2["cmrg_titv"]:.2f} | HG002 {h2["hg002_chr17_10_titv"]:.2f}</td>
         <td><span class="badge">{html.escape(h2["verdict"])}</span></td>
       </tr>
       <tr>
-        <td><strong>H3</strong></td>
+        <td><b>H3</b></td>
         <td>Controlled Sensitivity Calibration Panel ({h3["spikein_total"]} injected PASS artifacts) vs. real clean HG002 ({h3["clean_hg002_n"]:,} SNVs)</td>
         <td>Artifact recall: {h3["spikein_detected"]}/{h3["spikein_total"]} ({h3["spikein_recall"]:.2%}) across SB/FFPE/8-oxoG</td>
         <td>Clean HG002 FPR = {h3["clean_hg002_fp"]}/{h3["clean_hg002_n"]:,} ({h3["clean_hg002_fpr"]:.2%})</td>
@@ -321,9 +434,49 @@ def build_portfolio_html_report(
       </tr>
     </tbody>
   </table>
-  <p><em>Scope note:</em> H3 mixes real clean GIAB HG002 calls (negative control) with a explicitly labeled <strong>Controlled Sensitivity Calibration Panel</strong> of synthetic FILTER=PASS FFPE/8-oxoG/Strand-Bias records; it is not a clinical FFPE tumor cohort. Default normalization operates in <code>trimmed_only</code> mode unless <code>--fasta</code> is supplied.</p>
 </div>
+<div class="alert">
+  <b>Scope note.</b> H3 pairs real clean GIAB HG002 calls (negative control) with a <b>Controlled Sensitivity Calibration Panel</b> of synthetic <code>FILTER=PASS</code> FFPE, 8-oxoG, and strand-bias records; it is not a clinical FFPE tumor cohort. Default normalization operates in <code>trimmed_only</code> mode unless <code>--fasta</code> is supplied.
+</div>
+
+<h2 id="sec-2">2. Benchmark figures</h2>
 {"".join(fig_html_blocks)}
+
+<footer>
+  Generated by <code>bio_variant_auditor.report.build_portfolio_html_report()</code><br>
+  <a href="https://github.com/Mojtaba20011/bio-variant-auditor-cli">Source repository</a>
+</footer>
+
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure preview">
+  <div class="lightbox-inner">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close preview">&times;</button>
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-caption" class="lightbox-caption"></div>
+  </div>
+</div>
+
+<script>
+  (function () {{
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lightbox-img");
+    const lbCap = document.getElementById("lightbox-caption");
+    const closeBtn = document.getElementById("lightbox-close");
+    function close() {{ lb.classList.remove("open"); lbImg.src = ""; }}
+    document.querySelectorAll("figure img").forEach((img) => {{
+      img.addEventListener("click", () => {{
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        const fig = img.closest("figure");
+        const cap = fig ? fig.querySelector("figcaption") : null;
+        lbCap.innerHTML = cap ? cap.innerHTML : "";
+        lb.classList.add("open");
+      }});
+    }});
+    lb.addEventListener("click", (e) => {{ if (e.target === lb || e.target === lbImg) close(); }});
+    closeBtn.addEventListener("click", close);
+    document.addEventListener("keydown", (e) => {{ if (e.key === "Escape") close(); }});
+  }})();
+</script>
 </body>
 </html>
 """
