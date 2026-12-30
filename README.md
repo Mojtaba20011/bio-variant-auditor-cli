@@ -1,6 +1,6 @@
 # `bio-variant-auditor-cli` (`bva`)
 
-![Status](https://img.shields.io/badge/Status-Complete%20%26%20Self--Audited-009E73)
+![Status](https://img.shields.io/badge/Status-Complete-009E73)
 ![Python](https://img.shields.io/badge/Python-3.11%E2%80%933.14-0072B2)
 ![CLI](https://img.shields.io/badge/CLI-Typer%20%7C%20Rich%20%7C%20Pydantic%20v2-805AD5)
 ![Tests](https://img.shields.io/badge/pytest-43%2F43%20Passing-2F855A)
