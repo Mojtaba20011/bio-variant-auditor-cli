@@ -9,8 +9,8 @@
   "blockers": [],
   "majors": [],
   "minors": [],
-  "checks_passed": 58,
-  "checks_total": 58,
+  "checks_passed": 68,
+  "checks_total": 68,
   "checks": [
     {
       "check": "exists:pyproject.toml",
@@ -22,6 +22,10 @@
     },
     {
       "check": "exists:environment.yml",
+      "ok": true
+    },
+    {
+      "check": "exists:Dockerfile",
       "ok": true
     },
     {
@@ -42,6 +46,14 @@
     },
     {
       "check": "exists:results/report.html",
+      "ok": true
+    },
+    {
+      "check": "exists:results/demo_audit/audit_report.html",
+      "ok": true
+    },
+    {
+      "check": "exists:results/demo_audit/audit_report.json",
       "ok": true
     },
     {
@@ -117,6 +129,10 @@
       "ok": true
     },
     {
+      "check": "pyproject_no_production_stable",
+      "ok": true
+    },
+    {
       "check": "parity:README.md:452,460",
       "ok": true
     },
@@ -137,19 +153,27 @@
       "ok": true
     },
     {
+      "check": "parity:README.md:7.74%",
+      "ok": true
+    },
+    {
       "check": "parity:README.md:2.84",
       "ok": true
     },
     {
-      "check": "parity:README.md:60/60",
+      "check": "parity:README.md:97/120",
       "ok": true
     },
     {
-      "check": "parity:README.md:56,949",
+      "check": "parity:README.md:CONTEXT_OR_PROXY_DEPENDENT",
       "ok": true
     },
     {
-      "check": "disclosure_h3_calibration:README.md",
+      "check": "parity:README.md:26,753",
+      "ok": true
+    },
+    {
+      "check": "disclosure_ruo:README.md",
       "ok": true
     },
     {
@@ -177,19 +201,27 @@
       "ok": true
     },
     {
+      "check": "parity:docs/STUDY_DESIGN.md:7.74%",
+      "ok": true
+    },
+    {
       "check": "parity:docs/STUDY_DESIGN.md:2.84",
       "ok": true
     },
     {
-      "check": "parity:docs/STUDY_DESIGN.md:60/60",
+      "check": "parity:docs/STUDY_DESIGN.md:97/120",
       "ok": true
     },
     {
-      "check": "parity:docs/STUDY_DESIGN.md:56,949",
+      "check": "parity:docs/STUDY_DESIGN.md:CONTEXT_OR_PROXY_DEPENDENT",
       "ok": true
     },
     {
-      "check": "disclosure_h3_calibration:docs/STUDY_DESIGN.md",
+      "check": "parity:docs/STUDY_DESIGN.md:26,753",
+      "ok": true
+    },
+    {
+      "check": "disclosure_ruo:docs/STUDY_DESIGN.md",
       "ok": true
     },
     {
@@ -217,19 +249,27 @@
       "ok": true
     },
     {
+      "check": "parity:results/report.html:7.74%",
+      "ok": true
+    },
+    {
       "check": "parity:results/report.html:2.84",
       "ok": true
     },
     {
-      "check": "parity:results/report.html:60/60",
+      "check": "parity:results/report.html:97/120",
       "ok": true
     },
     {
-      "check": "parity:results/report.html:56,949",
+      "check": "parity:results/report.html:CONTEXT_OR_PROXY_DEPENDENT",
       "ok": true
     },
     {
-      "check": "disclosure_h3_calibration:results/report.html",
+      "check": "parity:results/report.html:26,753",
+      "ok": true
+    },
+    {
+      "check": "disclosure_ruo:results/report.html",
       "ok": true
     },
     {
@@ -247,28 +287,31 @@
   ],
   "handoff_items": {
     "tracked_file_sha256": {
-      "pyproject.toml": "a48ae4e1588742dcbca685445205c990c4b5fcd00d45c87e0cbd9eb984f69ca8",
+      "pyproject.toml": "999beb33dddac63c39b5b3d32f1e093945184130cdc151ff8917671ef5c87d36",
       "requirements.txt": "7047f3a1d177bd83bba1eee5e2d5f6e3319920dc6bf25b5fa8f5ebf1580b0bff",
       "environment.yml": "79a7e9e3578d0ff552b7d2a4705eab3b783c63c43bd04d8bf75073a19c48bd98",
-      "README.md": "6521da67d98eebd1c3ad9e91a01974756f7692e62ba6c949c71624adfed75680",
-      "docs/STUDY_DESIGN.md": "ed060e2085e7d698fd201dd36e72622c235b6547beef42fa00717cf3b82f455c",
-      "docs/ARCHITECTURE.md": "31da56df6e504e04ef2eee3da349181a069c0716c8fb2bda2013e63643af2524",
-      "docs/CLI_REFERENCE.md": "62296a6454990ed58ac6b289dd51882caa38cd13d7d0c68d95705bdf438862c0",
-      "results/report.html": "4ccbb8470e267a07cbe69844e1b4753eb58fa637ad3f5e4140c47c8f8ad24bf3",
-      "results/audits/benchmark_summary.json": "106fb17aef1436c9da64aa954bedf26010ac74853147ea91105796ca544d27af",
+      "Dockerfile": "9f49704beb8ae26294fe8fc9489907eb07145c77d81bb1dcac65db9ca74cf539",
+      "README.md": "12a718feb5f818fc0104e610b11e4011e9717c12c1efae8d713758105b4629c1",
+      "docs/STUDY_DESIGN.md": "ec6f7a05953d8a1b0b01d99c19d582728ace9f3459d0557793d609a502c00fd9",
+      "docs/ARCHITECTURE.md": "b1a0bfa7cecef23b5ead1cd10a515afa470a963538247de93ca3f077b11f13bc",
+      "docs/CLI_REFERENCE.md": "10d39726e64e55769c1b1e67d60ba75126692c111a9b0af8ebe28a3138a37936",
+      "results/report.html": "949e9c8aa2725bc81ad2f52e0cc64231c7b529c0a4c06ce4ca80fa5e207072a6",
+      "results/demo_audit/audit_report.html": "b30723d10cf72e2e0aa41e71b9aae07ad1f27b732c4a588fbad9ab39de3a4c10",
+      "results/demo_audit/audit_report.json": "75a30e14f2aab499f2b914dec33a0398c25e95866cef3b70085dfeaab949b086",
+      "results/audits/benchmark_summary.json": "7bfe1455d7f3418f2aa517551ed1849f77a5d2140ff58d9ce21c74628ddfc8f7",
       "results/audits/metadata_forensics_report.json": "3ee15df9509f215359560af1861af207c5e204e155efcb8634189843c36fece3",
-      "results/audits/hypothesis_audit_report.json": "f755482e937006cf2acaea31fe86df8fcb5e0f1e37e70b5f9e7a0a47cfa71578",
-      "results/tables/h1_normalization_breakdown.csv": "41f6499f85e8ef3cbd980e492e54587039d3fcab588ea2ae1e336056ebc19588",
-      "results/tables/h2_giab_stratification.csv": "f057fd86932089415837d668aea277b368fc854e7d54d6f5ac1c59434dbde39d",
-      "results/tables/throughput_sweep.csv": "139ce6c170d00298e3596cd08c2cc0e3c1cb15497ffbb6e9beae36cb4aca7673",
-      "results/figures/fig1_normalization_and_diff_rescue.png": "c773eae488aea29a27a9995a46498b59acce089b4bb76c09778c25902efccaf8",
-      "results/figures/fig1_normalization_and_diff_rescue.svg": "33fc34cb9bce9db9be6605871140dae83ea8f0cc1568f892a30cd29ca8574344",
-      "results/figures/fig2_giab_stratification_and_gates.png": "9b150316636e1785698dfa569f4214f166a027d755d4eacce654cbb5eb4170d6",
-      "results/figures/fig2_giab_stratification_and_gates.svg": "1ca8a6f47ae84bc8cce9c16a415bbcdd43f76a458cb6a4e8bedc0341bd15009f",
-      "results/figures/fig3_artifact_forensics_roc_vaf.png": "5affb65196fc0552c49da2b9d5e24b68b8d9559c8baf99e77625509deef811eb",
-      "results/figures/fig3_artifact_forensics_roc_vaf.svg": "985860bad04b7e556e28a205280188e9379407a1f4df4367a08dff4c2dc215fa",
-      "results/figures/fig4_cli_throughput_and_architecture.png": "880ac826b155304aca79cdad77002a8028d48c09c0f00d98d3f4816546acf089",
-      "results/figures/fig4_cli_throughput_and_architecture.svg": "a264818dcb41fcf974e3a24971748c883d164df6352ecc90e82ca7c5bb742e3f"
+      "results/audits/hypothesis_audit_report.json": "70977be0fdf4754d3e19d04e9d55b84fe072bffbac62b00577d5fa8c93d62049",
+      "results/tables/h1_normalization_breakdown.csv": "099cbad89cfe7fbe7ad5d71c52508e74e503588c94add8e16295569b4fbaa2ba",
+      "results/tables/h2_giab_stratification.csv": "dde22b3d03d5815aaf6f1323aef695d42e3b0382b51b6f82d35fe856b9a78482",
+      "results/tables/throughput_sweep.csv": "0fecc03ac6276fcf42ec741c6d82a503f28240db331599e0f1360d981489f131",
+      "results/figures/fig1_normalization_and_diff_rescue.png": "22a0666e131d59336cd329efbe8ac5bfbba872da80500937ecb4584f30255bf7",
+      "results/figures/fig1_normalization_and_diff_rescue.svg": "b21277ab194047e6acf0377d38befcab7bf2730ba9bceba8738676e085b0a23a",
+      "results/figures/fig2_giab_stratification_and_gates.png": "bd4bdca3636aec681dfe82c49f5023d3aca55c71df5021d18782dcffb2268e5e",
+      "results/figures/fig2_giab_stratification_and_gates.svg": "2fa82bf07f274564e2c17374a4a711774598ff993fa9c72df87719d8f60b9922",
+      "results/figures/fig3_artifact_forensics_roc_vaf.png": "2becd380d5dbfda16fca1227fbc58f8d43bcf9dfde2ff7266c500daec30b8f85",
+      "results/figures/fig3_artifact_forensics_roc_vaf.svg": "5255fad810d91f4c0d82ad4996c5377324b2abcdcd4f97685e448ee31cf9a144",
+      "results/figures/fig4_cli_throughput_and_architecture.png": "3a509cc7316585c12e3613591135b04b7fe5e97c355042c0576fb525993082a8",
+      "results/figures/fig4_cli_throughput_and_architecture.svg": "349c384233e28713ab1d14633cd703157509a267db075da401edcec0329ccef0"
     },
     "unresolved_blockers": 0
   }

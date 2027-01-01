@@ -12,12 +12,14 @@ class GateStatus(StrEnum):
     """Deterministic quality-gate verdict."""
 
     PASS = "PASS"
+    NOT_ASSESSED = "NOT_ASSESSED"
     WARN = "WARN"
     FAIL = "FAIL"
 
 
 EXIT_CODE_MAP: dict[GateStatus, int] = {
     GateStatus.PASS: 0,
+    GateStatus.NOT_ASSESSED: 0,
     GateStatus.WARN: 2,
     GateStatus.FAIL: 1,
 }
@@ -53,9 +55,12 @@ class VCFValidationReport(BaseModel):
     fileformat: str | None = None
     fileformat_supported: bool = False
     has_chrom_header: bool = False
+    reference_header: str | None = None
+    detected_genome_build: Literal["GRCh38", "GRCh37", "unknown"] = "unknown"
     samples: list[str] = Field(default_factory=list)
     total_records: int = 0
     malformed_records: int = 0
+    sample_column_mismatches: int = 0
     non_monotonic_events: int = 0
     contig_style: Literal["chr_prefixed", "bare", "mixed", "empty"] = "empty"
     unique_contigs: list[str] = Field(default_factory=list)
@@ -126,7 +131,12 @@ class SampleSummary(BaseModel):
     dp_p50: float | None = None
     dp_p90: float | None = None
     vaf_median: float | None = None
+    dp_total_observed: int = 0
+    dp_sample_n: int = 0
+    dp_sampling_method: Literal["exact", "reservoir_100k", "unavailable"] = "unavailable"
+    vaf_sampling_method: Literal["exact", "reservoir_100k", "unavailable"] = "unavailable"
     low_dp_pass_count: int = 0
+    low_vaf_pass_count: int = 0
     strand_bias_pass_count: int = 0
     ffpe_suspect_count: int = 0
     oxog_suspect_count: int = 0
@@ -151,11 +161,13 @@ class StratificationSummary(BaseModel):
 class AuditReport(BaseModel):
     """Complete audit report emitted by `bva audit`."""
 
-    tool_version: str = "1.0.0"
+    tool_version: str = "1.1.0"
     vcf_path: str
     size_bytes: int
     sha256: str
     normalization_mode: Literal["trimmed_only", "left_aligned_fasta"] = "trimmed_only"
+    strict_gates: bool = False
+    not_assessed_gates: list[str] = Field(default_factory=list)
     thresholds: AuditThresholds = Field(default_factory=AuditThresholds)
     validation: VCFValidationReport
     sample_summary: SampleSummary
@@ -177,7 +189,11 @@ class NormalizationStats(BaseModel):
     input_path: str
     output_path: str
     normalization_mode: Literal["trimmed_only", "left_aligned_fasta"]
+    fasta_access_mode: Literal["none", "fai_indexed", "in_memory"] = "none"
+    ref_mismatch_policy: Literal["error", "skip", "warn"] = "error"
+    ref_mismatch_records: int = 0
     split_multiallelic: bool
+    samples_processed: int = 0
     input_records: int
     output_records: int
     multiallelic_sites_split: int
@@ -185,6 +201,9 @@ class NormalizationStats(BaseModel):
     alleles_left_trimmed: int
     alleles_left_aligned_fasta: int
     alleles_unchanged: int
+    number_g_fields_remapped: int = 0
+    unremappable_fields_cleared: int = 0
+    warnings: list[str] = Field(default_factory=list)
     sha256_input: str
     sha256_output: str
 
@@ -209,7 +228,12 @@ class DiffSummary(BaseModel):
     normalized_only_b: int
     normalized_jaccard: float
     rescued_false_negatives: int
+    representation_mismatches_recovered: int = 0
     contig_drift_detected: bool
     contig_style_a: str
     contig_style_b: str
+    genome_build_a: str = "unknown"
+    genome_build_b: str = "unknown"
+    genome_build_mismatch: bool = False
+    genome_build_warning: str | None = None
     normalization_mode: Literal["trimmed_only", "left_aligned_fasta"] = "trimmed_only"

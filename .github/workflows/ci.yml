@@ -36,10 +36,15 @@ jobs:
       - name: Run pytest suite
         run: pytest -v --tb=short
 
+      - name: Verify SHA-256 reconciliation lock
+        run: python benchmarks/reconcile_numbers.py --verify-lock
+
       - name: CLI smoke tests on demo fixtures
         run: |
           bva --help
           bva validate data/fixtures/demo_clinical.vcf --json
+          bva normalize data/fixtures/demo_multisample.vcf -o /tmp/ms_norm.vcf --json
+          bva audit data/fixtures/demo_multisample.vcf --sample SAMPLE_A --json
           set +e
           bva audit data/fixtures/demo_clinical.vcf --bed LowMap=data/fixtures/demo_regions.bed --out-dir /tmp/bva_smoke
           rc=$?
@@ -53,6 +58,8 @@ jobs:
         run: |
           bva --help
           bva validate data/fixtures/demo_clinical.vcf --json
+          bva normalize data/fixtures/demo_multisample.vcf -o $env:RUNNER_TEMP\ms_norm.vcf --json
+          bva audit data/fixtures/demo_multisample.vcf --sample SAMPLE_A --json
           bva audit data/fixtures/demo_clinical.vcf --bed LowMap=data/fixtures/demo_regions.bed --out-dir $env:RUNNER_TEMP\bva_smoke
           if ($LASTEXITCODE -ne 1) { Write-Error "Expected exit code 1 (FAIL) on demo_clinical.vcf, got $LASTEXITCODE"; exit 1 }
           exit 0

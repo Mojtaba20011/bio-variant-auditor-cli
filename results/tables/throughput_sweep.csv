@@ -1,5 +1,5 @@
-records,elapsed_sec,variants_per_sec,peak_tracemalloc_mb
-25000,0.456,54785.7,0.719
-100000,1.763,56713.7,0.719
-250000,4.448,56204.5,0.719
-500000,8.78,56949.2,0.719
+records,stream_elapsed_sec,stream_variants_per_sec,stream_peak_tracemalloc_mb,audit_elapsed_sec,audit_variants_per_sec,audit_peak_tracemalloc_mb
+25000,0.152,164180.4,0.74,2.574,9713.3,96.013
+100000,0.613,163216.7,0.74,5.009,19963.2,96.013
+250000,1.568,159440.5,0.74,10.336,24187.1,96.013
+500000,3.076,162534.9,0.74,18.69,26752.8,96.013

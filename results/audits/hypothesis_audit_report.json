@@ -30,7 +30,7 @@
       {
         "perturbation": "skew=0.85,low_vaf_max=0.08",
         "spikein_recall": 1.0,
-        "clean_fpr": 0.0,
+        "clean_fpr": 0.001,
         "passed": true
       },
       {
@@ -49,17 +49,19 @@
   },
   "handoff_items": {
     "verdict_counts": {
-      "ROBUST": 3,
-      "CONTEXT_OR_PROXY_DEPENDENT": 0,
+      "ROBUST": 2,
+      "CONTEXT_OR_PROXY_DEPENDENT": 1,
       "FRAGILE": 0,
       "ARTIFACT_OR_CONFOUNDED": 0
     },
-    "non_robust_entities": [],
+    "non_robust_entities": [
+      "H3 (synthetic calibration stress panel; requires real matched-normal FFPE cohort for clinical claims)"
+    ],
     "untested_space": [
-      "Tandem-repeat left-alignment across full 3 GB GRCh38 FASTA (tested on mini-FASTA unit test; default benchmark uses trimmed_only mode).",
-      "Real somatic FFPE tumor cohort validation with orthogonal matched-normal sequencing (H3 uses controlled calibration spike-ins).",
-      "Multi-sample cohort VCF auditing beyond primary sample column (cols[9]).",
-      "Population-level variance across multiple unrelated human genomes beyond HG002/NA24385."
+      "Genome-wide 3 GB GRCh38 FASTA left-alignment (disk-indexed .fai tested on mini-FASTA unit tests).",
+      "Real somatic FFPE tumor cohort validation with orthogonal matched-normal sequencing.",
+      "Direct subprocess comparison against external bcftools binary (not installed on Windows host; spec parity tested via golden vectors).",
+      "Population-level variance across unrelated human genomes beyond HG002/NA24385."
     ]
   }
 }

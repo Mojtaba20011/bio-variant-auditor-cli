@@ -1,7 +1,8 @@
-"""Forensic sample QC, Fisher strand bias, FFPE/8-oxoG screening, and QG1–QG5 gates."""
+"""Single-pass streaming forensic sample QC, Fisher strand bias, FFPE/8-oxoG screening, and QG1–QG5 gates."""
 
 from __future__ import annotations
 
+import random
 import time
 from collections import Counter
 from pathlib import Path
@@ -20,11 +21,18 @@ from bio_variant_auditor.models import (
     SampleSummary,
     StratificationSummary,
     VariantFlag,
+    VCFValidationReport,
 )
 from bio_variant_auditor.vcf_io import (
+    SUPPORTED_VCF_VERSIONS,
+    VCFHeader,
+    canonicalize_contig,
+    classify_contig_style,
+    infer_genome_build,
     is_unnormalized_allele,
-    stream_vcf,
-    validate_vcf,
+    open_text_auto_with_hash,
+    parse_vcf_line,
+    update_header_from_line,
 )
 
 TRANSITIONS = frozenset({("A", "G"), ("G", "A"), ("C", "T"), ("T", "C")})
@@ -127,7 +135,9 @@ def _worst_status(statuses: list[GateStatus]) -> GateStatus:
         return GateStatus.FAIL
     if GateStatus.WARN in statuses:
         return GateStatus.WARN
-    return GateStatus.PASS
+    if GateStatus.PASS in statuses:
+        return GateStatus.PASS
+    return GateStatus.NOT_ASSESSED
 
 
 def _classify_gt(gt_raw: str | None) -> str:
@@ -144,6 +154,54 @@ def _classify_gt(gt_raw: str | None) -> str:
     return "het"
 
 
+def _reservoir_update(
+    buf: list[float],
+    seen: int,
+    value: float,
+    capacity: int,
+    rng: random.Random,
+) -> int:
+    """Deterministic Vitter Algorithm R reservoir sampler (bounded unbiased sample)."""
+    seen += 1
+    if len(buf) < capacity:
+        buf.append(value)
+    else:
+        j = rng.randrange(seen)
+        if j < capacity:
+            buf[j] = value
+    return seen
+
+
+def _resolve_sample_index(samples: list[str], requested: str | None) -> tuple[int, str | None]:
+    if not samples:
+        if requested is not None:
+            raise ValueError(
+                f"Sample '{requested}' was requested, but this VCF has no sample columns (sites-only)."
+            )
+        return 0, None
+    if len(samples) == 1:
+        if requested is not None and requested != samples[0]:
+            raise ValueError(
+                f"Requested sample '{requested}' not found. Available sample: {samples[0]}."
+            )
+        return 0, samples[0]
+    # Multi-sample VCF: require explicit --sample
+    if requested is None:
+        preview = ", ".join(samples[:10])
+        suffix = f", ... (+{len(samples) - 10} more)" if len(samples) > 10 else ""
+        raise ValueError(
+            f"Multi-sample VCF detected ({len(samples)} samples: {preview}{suffix}). "
+            "Pass --sample <NAME> to select which sample to audit."
+        )
+    if requested not in samples:
+        preview = ", ".join(samples[:10])
+        suffix = f", ... (+{len(samples) - 10} more)" if len(samples) > 10 else ""
+        raise ValueError(
+            f"Requested sample '{requested}' not found. Available samples: {preview}{suffix}."
+        )
+    return samples.index(requested), requested
+
+
 def audit_vcf(
     vcf_path: str | Path,
     bed_layers: dict[str, str | Path] | None = None,
@@ -151,22 +209,33 @@ def audit_vcf(
     contig_filter: set[str] | None = None,
     max_records: int | None = None,
     max_flagged: int = 2000,
+    sample: str | None = None,
+    strict_gates: bool = False,
+    reservoir_size: int = 100_000,
+    reservoir_seed: int = 42,
 ) -> AuditReport:
-    """Run full streaming forensic audit (QG1–QG5) on a VCF/VCF.GZ file."""
+    """Run single-pass streaming forensic audit (QG1–QG5) on a VCF/VCF.GZ file."""
     t0 = time.perf_counter()
+    p = Path(vcf_path)
     th = thresholds or AuditThresholds()
-    val = validate_vcf(vcf_path, contig_filter=contig_filter, max_records=max_records)
 
-    if not Path(vcf_path).exists():
-        empty_sum = SampleSummary()
-        return AuditReport(
-            tool_version=__version__,
-            vcf_path=str(vcf_path),
+    if not p.exists():
+        empty_val = VCFValidationReport(
+            path=str(p),
             size_bytes=0,
             sha256="",
+            errors=[f"File not found: {p}"],
+            status=GateStatus.FAIL,
+        )
+        return AuditReport(
+            tool_version=__version__,
+            vcf_path=str(p),
+            size_bytes=0,
+            sha256="",
+            strict_gates=strict_gates,
             thresholds=th,
-            validation=val,
-            sample_summary=empty_sum,
+            validation=empty_val,
+            sample_summary=SampleSummary(),
             gates=[
                 GateResult(
                     gate_id="QG1_FORMAT_PROVENANCE",
@@ -174,7 +243,7 @@ def audit_vcf(
                     status=GateStatus.FAIL,
                     metric_value="missing file",
                     threshold="existing valid VCF",
-                    detail=f"File not found: {vcf_path}",
+                    detail=f"File not found: {p}",
                 )
             ],
             overall_status=GateStatus.FAIL,
@@ -192,9 +261,24 @@ def audit_vcf(
     layer_hits = [0] * len(bed_indices)
     layer_mismatches = [0] * len(bed_indices)
     union_blindspot_pass = 0
+    canon_filter = {canonicalize_contig(c) for c in contig_filter} if contig_filter else None
 
-    header, records = stream_vcf(vcf_path, contig_filter=contig_filter, max_records=max_records)
-    sample_name = header.samples[0] if header.samples else None
+    header = VCFHeader()
+    has_chrom_header = False
+    sample_idx = 0
+    sample_name: str | None = None
+    sample_resolved = False
+
+    val_warnings: list[str] = []
+    val_errors: list[str] = []
+    contigs: set[str] = set()
+    malformed_records = 0
+    sample_col_mismatches = 0
+    non_monotonic = 0
+    dup_positions = 0
+    last_chrom: str | None = None
+    last_pos: int = -1
+    seen_chroms: set[str] = set()
 
     total = 0
     pass_count = 0
@@ -210,9 +294,16 @@ def audit_vcf(
     hom_alt = 0
     hom_ref = 0
     missing_gt = 0
-    dp_vals: list[int] = []
+
+    dp_vals: list[float] = []
     vaf_vals: list[float] = []
+    dp_seen = 0
+    vaf_seen = 0
+    dp_rng = random.Random(reservoir_seed)
+    vaf_rng = random.Random(reservoir_seed + 1)
+
     low_dp_pass = 0
+    low_vaf_pass = 0
     sb_pass = 0
     ffpe_count = 0
     oxog_count = 0
@@ -222,137 +313,262 @@ def audit_vcf(
     flagged: list[VariantFlag] = []
     total_flagged = 0
 
-    for rec in records:
-        total += 1
-        is_pass = rec.filt in {"PASS", "."}
-        if is_pass:
-            pass_count += 1
-        else:
-            non_pass_count += 1
-
-        if len(rec.alts) > 1:
-            multiallelic_count += 1
-        if any(is_unnormalized_allele(rec.ref, a) for a in rec.alts):
-            unnorm_count += 1
-
-        alt0 = rec.alts[0] if rec.alts else "."
-        r_up, a_up = rec.ref.upper(), alt0.upper()
-        is_snv = (
-            len(rec.alts) == 1
-            and len(r_up) == 1
-            and len(a_up) == 1
-            and r_up in "ACGT"
-            and a_up in "ACGT"
-            and r_up != a_up
-        )
-        if is_snv:
-            snv_count += 1
-            pair = (r_up, a_up)
-            if pair in TRANSITIONS:
-                ti += 1
-            elif pair in TRANSVERSIONS:
-                tv += 1
-            if is_pass:
-                spectrum[canonical_sub_class(r_up, a_up)] += 1
-        elif len(r_up) != len(a_up):
-            indel_count += 1
-        else:
-            mnv_count += 1
-
-        info = rec.parse_info()
-        fmt = rec.parse_format_sample()
-
-        if fmt:
-            gt_cls = _classify_gt(fmt.get("GT"))
-            if gt_cls == "het":
-                het += 1
-            elif gt_cls == "hom_alt":
-                hom_alt += 1
-            elif gt_cls == "hom_ref":
-                hom_ref += 1
-            else:
-                missing_gt += 1
-
-        dp, vaf = _extract_dp_and_vaf(info, fmt)
-        if dp is not None and len(dp_vals) < 100_000:
-            dp_vals.append(dp)
-        if vaf is not None and len(vaf_vals) < 100_000:
-            vaf_vals.append(vaf)
-
-        rec_flags: list[str] = []
-        rec_regions: list[str] = []
-        sb_p: float | None = None
-        alt_skew: float | None = None
-        orient_skew: float | None = None
-        ev_source: str | None = None
-
-        if is_pass:
-            if dp is not None and dp < th.min_dp:
-                low_dp_pass += 1
-                rec_flags.append("LOW_DP")
-
-            if (sc := _extract_strand_counts(info, fmt)) is not None:
-                sb_p, alt_skew = compute_strand_bias(sc)
-                if sb_p < th.strand_bias_p and alt_skew >= th.strand_bias_skew:
-                    sb_pass += 1
-                    rec_flags.append("STRAND_BIAS")
-
-            orient_skew, ev_source = _extract_orientation_skew(fmt)
-            if ev_source is not None:
-                evidence_modes.add(ev_source)
-            elif alt_skew is not None:
-                evidence_modes.add("strand_proxy")
-
-            # Use F1R2/F2R1 orientation skew when present; otherwise strand-asymmetry proxy.
-            bias_metric = orient_skew if orient_skew is not None else alt_skew
-            used_mode = ev_source if ev_source is not None else ("strand_proxy" if alt_skew is not None else None)
-            if is_snv and vaf is not None and bias_metric is not None and bias_metric >= th.strand_bias_skew:
-                if (r_up, a_up) in FFPE_CLASSES and vaf <= th.ffpe_vaf_max:
-                    ffpe_count += 1
-                    rec_flags.append("FFPE_SUSPECT")
-                    ev_source = used_mode
-                elif (r_up, a_up) in OXOG_CLASSES and vaf <= th.oxog_vaf_max:
-                    oxog_count += 1
-                    rec_flags.append("OXOG_SUSPECT")
-                    ev_source = used_mode
-
-            if any(fl in {"STRAND_BIAS", "FFPE_SUSPECT", "OXOG_SUSPECT"} for fl in rec_flags):
-                artifact_unique_pass += 1
-
-            hit_any = False
-            for i, bidx in enumerate(bed_indices):
-                ov, mismatch = bidx.overlaps_vcf_span(rec.chrom, rec.pos, rec.ref)
-                if mismatch:
-                    layer_mismatches[i] += 1
-                if ov:
-                    hit_any = True
-                    layer_hits[i] += 1
-                    rec_regions.append(bidx.label)
-                    rec_flags.append(f"BLINDSPOT:{bidx.label}")
-            if hit_any:
-                union_blindspot_pass += 1
-
-        if rec_flags:
-            total_flagged += 1
-            if len(flagged) < max_flagged:
-                flagged.append(
-                    VariantFlag(
-                        chrom=rec.chrom,
-                        pos=rec.pos,
-                        vid=rec.vid,
-                        ref=rec.ref,
-                        alt=",".join(rec.alts),
-                        filter_status=rec.filt,
-                        vaf=round(vaf, 4) if vaf is not None else None,
-                        dp=dp,
-                        strand_bias_p=float(f"{sb_p:.4e}") if sb_p is not None else None,
-                        alt_strand_skew=round(alt_skew, 4) if alt_skew is not None else None,
-                        orientation_skew=round(orient_skew, 4) if orient_skew is not None else None,
-                        evidence_source=ev_source,
-                        flags=rec_flags,
-                        regions=rec_regions,
+    with open_text_auto_with_hash(p) as (fh, get_hash):
+        for raw in fh:
+            line = raw.rstrip("\r\n")
+            if not line:
+                continue
+            if line.startswith("##"):
+                update_header_from_line(header, line)
+                continue
+            if line.startswith("#CHROM"):
+                has_chrom_header = True
+                update_header_from_line(header, line)
+                cols = line.split("\t")
+                if len(cols) < 8:
+                    val_errors.append(
+                        f"Invalid #CHROM header column count: {len(cols)} (expected >= 8)"
                     )
+                sample_idx, sample_name = _resolve_sample_index(header.samples, sample)
+                sample_resolved = True
+                continue
+
+            if not sample_resolved:
+                sample_idx, sample_name = _resolve_sample_index(header.samples, sample)
+                sample_resolved = True
+
+            rec = parse_vcf_line(line)
+            if rec is None:
+                malformed_records += 1
+                continue
+            if header.samples and len(rec.samples_raw) != len(header.samples):
+                malformed_records += 1
+                sample_col_mismatches += 1
+                continue
+            if canon_filter is not None and canonicalize_contig(rec.chrom) not in canon_filter:
+                continue
+
+            total += 1
+            contigs.add(rec.chrom)
+
+            # Coordinate monotonicity check
+            if rec.chrom == last_chrom:
+                if rec.pos < last_pos:
+                    non_monotonic += 1
+                elif rec.pos == last_pos:
+                    dup_positions += 1
+            else:
+                if rec.chrom in seen_chroms:
+                    non_monotonic += 1
+                seen_chroms.add(rec.chrom)
+            last_chrom = rec.chrom
+            last_pos = rec.pos
+
+            is_pass = rec.filt in {"PASS", "."}
+            if is_pass:
+                pass_count += 1
+            else:
+                non_pass_count += 1
+
+            if len(rec.alts) > 1:
+                multiallelic_count += 1
+            if any(is_unnormalized_allele(rec.ref, a) for a in rec.alts):
+                unnorm_count += 1
+
+            alt0 = rec.alts[0] if rec.alts else "."
+            r_up, a_up = rec.ref.upper(), alt0.upper()
+            is_snv = (
+                len(rec.alts) == 1
+                and len(r_up) == 1
+                and len(a_up) == 1
+                and r_up in "ACGT"
+                and a_up in "ACGT"
+                and r_up != a_up
+            )
+            if is_snv:
+                snv_count += 1
+                pair = (r_up, a_up)
+                if pair in TRANSITIONS:
+                    ti += 1
+                elif pair in TRANSVERSIONS:
+                    tv += 1
+                if is_pass:
+                    spectrum[canonical_sub_class(r_up, a_up)] += 1
+            elif len(r_up) != len(a_up):
+                indel_count += 1
+            else:
+                mnv_count += 1
+
+            info = rec.parse_info()
+            fmt = rec.parse_format_sample(sample_idx)
+
+            if fmt:
+                gt_cls = _classify_gt(fmt.get("GT"))
+                if gt_cls == "het":
+                    het += 1
+                elif gt_cls == "hom_alt":
+                    hom_alt += 1
+                elif gt_cls == "hom_ref":
+                    hom_ref += 1
+                else:
+                    missing_gt += 1
+
+            dp, vaf = _extract_dp_and_vaf(info, fmt)
+            if dp is not None:
+                dp_seen = _reservoir_update(dp_vals, dp_seen, float(dp), reservoir_size, dp_rng)
+            if vaf is not None:
+                vaf_seen = _reservoir_update(vaf_vals, vaf_seen, vaf, reservoir_size, vaf_rng)
+
+            rec_flags: list[str] = []
+            rec_regions: list[str] = []
+            sb_p: float | None = None
+            alt_skew: float | None = None
+            orient_skew: float | None = None
+            ev_source: str | None = None
+
+            if is_pass:
+                if dp is not None and dp < th.min_dp:
+                    low_dp_pass += 1
+                    rec_flags.append("LOW_DP")
+                if vaf is not None and vaf < th.min_vaf:
+                    low_vaf_pass += 1
+                    rec_flags.append("LOW_VAF")
+
+                if (sc := _extract_strand_counts(info, fmt)) is not None:
+                    sb_p, alt_skew = compute_strand_bias(sc)
+                    if sb_p < th.strand_bias_p and alt_skew >= th.strand_bias_skew:
+                        sb_pass += 1
+                        rec_flags.append("STRAND_BIAS")
+
+                orient_skew, ev_source = _extract_orientation_skew(fmt)
+                if ev_source is not None:
+                    evidence_modes.add(ev_source)
+                elif alt_skew is not None:
+                    evidence_modes.add("strand_proxy")
+
+                # Use F1R2/F2R1 orientation skew when present; otherwise strand-asymmetry proxy.
+                bias_metric = orient_skew if orient_skew is not None else alt_skew
+                used_mode = (
+                    ev_source
+                    if ev_source is not None
+                    else ("strand_proxy" if alt_skew is not None else None)
                 )
+                if (
+                    is_snv
+                    and vaf is not None
+                    and bias_metric is not None
+                    and bias_metric >= th.strand_bias_skew
+                ):
+                    if (r_up, a_up) in FFPE_CLASSES and vaf <= th.ffpe_vaf_max:
+                        ffpe_count += 1
+                        rec_flags.append("FFPE_SUSPECT")
+                        ev_source = used_mode
+                    elif (r_up, a_up) in OXOG_CLASSES and vaf <= th.oxog_vaf_max:
+                        oxog_count += 1
+                        rec_flags.append("OXOG_SUSPECT")
+                        ev_source = used_mode
+
+                if any(fl in {"STRAND_BIAS", "FFPE_SUSPECT", "OXOG_SUSPECT"} for fl in rec_flags):
+                    artifact_unique_pass += 1
+
+                hit_any = False
+                for i, bidx in enumerate(bed_indices):
+                    ov, mismatch = bidx.overlaps_vcf_span(rec.chrom, rec.pos, rec.ref)
+                    if mismatch:
+                        layer_mismatches[i] += 1
+                    if ov:
+                        hit_any = True
+                        layer_hits[i] += 1
+                        rec_regions.append(bidx.label)
+                        rec_flags.append(f"BLINDSPOT:{bidx.label}")
+                if hit_any:
+                    union_blindspot_pass += 1
+
+            if rec_flags:
+                total_flagged += 1
+                if len(flagged) < max_flagged:
+                    flagged.append(
+                        VariantFlag(
+                            chrom=rec.chrom,
+                            pos=rec.pos,
+                            vid=rec.vid,
+                            ref=rec.ref,
+                            alt=",".join(rec.alts),
+                            filter_status=rec.filt,
+                            vaf=round(vaf, 4) if vaf is not None else None,
+                            dp=dp,
+                            strand_bias_p=float(f"{sb_p:.4e}") if sb_p is not None else None,
+                            alt_strand_skew=round(alt_skew, 4) if alt_skew is not None else None,
+                            orientation_skew=round(orient_skew, 4) if orient_skew is not None else None,
+                            evidence_source=ev_source,
+                            flags=rec_flags,
+                            regions=rec_regions,
+                        )
+                    )
+
+            if max_records is not None and total >= max_records:
+                break
+
+        sha256, size_bytes = get_hash()
+
+    detected_build = infer_genome_build(
+        header.reference_header,
+        header.contig_lengths,
+        header.contig_assemblies,
+    )
+    ff_ok = header.fileformat in SUPPORTED_VCF_VERSIONS
+    if not header.fileformat:
+        val_errors.append("Missing ##fileformat header line.")
+    elif not ff_ok:
+        val_warnings.append(
+            f"Unsupported or legacy VCF version: {header.fileformat} (supported: 4.1–4.3)."
+        )
+    if not has_chrom_header:
+        val_errors.append("Missing #CHROM header line.")
+    if malformed_records > 0:
+        msg = f"Detected {malformed_records} malformed VCF record(s)."
+        if sample_col_mismatches > 0:
+            msg += f" ({sample_col_mismatches} sample column count mismatch(es))."
+        val_errors.append(msg)
+    if non_monotonic > 0:
+        val_warnings.append(
+            f"Detected {non_monotonic} out-of-order (non-monotonic) coordinate jump(s)."
+        )
+    contig_style = classify_contig_style(contigs)
+    if contig_style == "mixed":
+        val_warnings.append(
+            "Mixed contig naming style detected (both 'chr'-prefixed and bare contigs)."
+        )
+    if val_errors:
+        val_status = GateStatus.FAIL
+    elif val_warnings:
+        val_status = GateStatus.WARN
+    else:
+        val_status = GateStatus.PASS
+
+    val = VCFValidationReport(
+        path=str(p),
+        size_bytes=size_bytes,
+        sha256=sha256,
+        fileformat=header.fileformat,
+        fileformat_supported=ff_ok,
+        has_chrom_header=has_chrom_header,
+        reference_header=header.reference_header,
+        detected_genome_build=detected_build,
+        samples=header.samples,
+        total_records=total,
+        malformed_records=malformed_records,
+        sample_column_mismatches=sample_col_mismatches,
+        non_monotonic_events=non_monotonic,
+        contig_style=contig_style,
+        unique_contigs=sorted(contigs),
+        multiallelic_records=multiallelic_count,
+        unnormalized_alleles=unnorm_count,
+        duplicate_positions=dup_positions,
+        warnings=val_warnings,
+        errors=val_errors,
+        status=val_status,
+    )
 
     titv_ratio = round(ti / tv, 4) if tv > 0 else None
     het_hom_ratio = round(het / hom_alt, 4) if hom_alt > 0 else None
@@ -362,10 +578,17 @@ def audit_vcf(
     if dp_vals:
         arr_dp = np.asarray(dp_vals, dtype=float)
         dp_p10, dp_p50, dp_p90 = (round(float(np.percentile(arr_dp, q)), 2) for q in (10, 50, 90))
+        dp_method = "exact" if dp_seen <= reservoir_size else "reservoir_100k"
     else:
         dp_p10 = dp_p50 = dp_p90 = None
+        dp_method = "unavailable"
 
-    vaf_median = round(float(np.median(vaf_vals)), 4) if vaf_vals else None
+    if vaf_vals:
+        vaf_median = round(float(np.median(vaf_vals)), 4)
+        vaf_method = "exact" if vaf_seen <= reservoir_size else "reservoir_100k"
+    else:
+        vaf_median = None
+        vaf_method = "unavailable"
 
     if not evidence_modes:
         ev_mode = "unavailable"
@@ -399,7 +622,12 @@ def audit_vcf(
         dp_p50=dp_p50,
         dp_p90=dp_p90,
         vaf_median=vaf_median,
+        dp_total_observed=dp_seen,
+        dp_sample_n=len(dp_vals),
+        dp_sampling_method=dp_method,
+        vaf_sampling_method=vaf_method,
         low_dp_pass_count=low_dp_pass,
+        low_vaf_pass_count=low_vaf_pass,
         strand_bias_pass_count=sb_pass,
         ffpe_suspect_count=ffpe_count,
         oxog_suspect_count=oxog_count,
@@ -435,7 +663,7 @@ def audit_vcf(
             gate_id="QG1_FORMAT_PROVENANCE",
             title="VCF Format & Provenance",
             status=val.status,
-            metric_value=f"{val.fileformat or 'MISSING'} | malformed={val.malformed_records}",
+            metric_value=f"{val.fileformat or 'MISSING'} | build={val.detected_genome_build} | malformed={val.malformed_records}",
             threshold="VCFv4.1–4.3, malformed=0",
             detail=f"SHA-256={val.sha256[:12]}…; {total:,} records checked; "
             f"non_monotonic={val.non_monotonic_events}.",
@@ -487,53 +715,71 @@ def audit_vcf(
     gates.append(
         GateResult(
             gate_id="QG3_SAMPLE_QC",
-            title="Sample QC (Ti/Tv, Het/Hom, DP)",
+            title="Sample QC (Ti/Tv, Het/Hom, DP, VAF)",
             status=qg3_status,
-            metric_value=f"Ti/Tv={titv_disp} | median_DP={dp_disp}",
-            threshold=f"Ti/Tv in [{th.titv_min}, {th.titv_max}], miss_GT<={th.max_missing_gt_rate:.0%}",
-            detail="; ".join(qg3_issues) if qg3_issues else "Sample QC within reference bounds.",
+            metric_value=f"Ti/Tv={titv_disp} | median_DP={dp_disp} | low_VAF={low_vaf_pass:,}",
+            threshold=(
+                f"Ti/Tv in [{th.titv_min}, {th.titv_max}], miss_GT<={th.max_missing_gt_rate:.0%}, "
+                f"min_VAF={th.min_vaf:.2f}"
+            ),
+            detail=(
+                "; ".join(qg3_issues)
+                if qg3_issues
+                else f"Sample QC within reference bounds (DP sampling: {dp_method})."
+            ),
         )
     )
 
-    # QG4 (count unique PASS records carrying any artifact flag — never double-count overlaps)
+    # QG4 — NEVER emit PASS when strand/orientation evidence is unavailable
     artifact_rate = (artifact_unique_pass / pass_count) if pass_count > 0 else 0.0
     if ev_mode == "unavailable":
-        qg4_status = GateStatus.PASS
-        qg4_detail = "No strand/orientation fields (ADF/ADR/SB/F1R2/F2R1) present in VCF."
+        qg4_status = GateStatus.WARN if strict_gates else GateStatus.NOT_ASSESSED
+        qg4_metric = "not assessed (no SB/ADF/ADR/F1R2/F2R1)"
+        qg4_detail = (
+            "No strand or orientation fields (ADF/ADR/SB/F1R2/F2R1) present in VCF; "
+            "artifact screening could not be evaluated"
+            + (" (promoted to WARN by --strict-gates)." if strict_gates else ".")
+        )
     elif artifact_rate >= th.max_artifact_rate_fail:
         qg4_status = GateStatus.FAIL
+        qg4_metric = (
+            f"rate={artifact_rate:.2%} "
+            f"(unique={artifact_unique_pass}; SB={sb_pass}, FFPE={ffpe_count}, 8-oxoG={oxog_count})"
+        )
         qg4_detail = (
             f"unique={artifact_unique_pass}/{pass_count} (SB={sb_pass}, FFPE={ffpe_count}, "
-            f"8-oxoG={oxog_count}; evidence={ev_mode}). Severe artifact burden in PASS calls."
+            f"8-oxoG={oxog_count}; evidence={ev_mode}). Severe artifact-suspect burden in PASS calls."
         )
     elif artifact_rate >= th.max_artifact_rate_warn or artifact_unique_pass > 0:
         qg4_status = GateStatus.WARN
+        qg4_metric = (
+            f"rate={artifact_rate:.2%} "
+            f"(unique={artifact_unique_pass}; SB={sb_pass}, FFPE={ffpe_count}, 8-oxoG={oxog_count})"
+        )
         qg4_detail = (
             f"unique={artifact_unique_pass}/{pass_count} (SB={sb_pass}, FFPE={ffpe_count}, "
-            f"8-oxoG={oxog_count}; evidence={ev_mode}). Review flagged PASS records."
+            f"8-oxoG={oxog_count}; evidence={ev_mode}). Review flagged PASS artifact-suspect records."
         )
     else:
         qg4_status = GateStatus.PASS
-        qg4_detail = f"0 PASS strand/FFPE/8-oxoG artifacts flagged (evidence={ev_mode})."
+        qg4_metric = f"rate=0.00% (unique=0; evidence={ev_mode})"
+        qg4_detail = f"0 PASS strand/FFPE/8-oxoG artifact-suspect records flagged (evidence={ev_mode})."
     gates.append(
         GateResult(
             gate_id="QG4_ARTIFACT_SCREEN",
-            title="PASS Artifact Screen (SB/FFPE/8-oxoG)",
+            title="PASS Artifact Screening (SB/FFPE/8-oxoG)",
             status=qg4_status,
-            metric_value=(
-                f"rate={artifact_rate:.2%} "
-                f"(unique={artifact_unique_pass}; SB={sb_pass}, FFPE={ffpe_count}, 8-oxoG={oxog_count})"
-            ),
+            metric_value=qg4_metric,
             threshold=f"warn>={th.max_artifact_rate_warn:.0%}, fail>={th.max_artifact_rate_fail:.0%}",
             detail=qg4_detail,
         )
     )
 
-    # QG5
+    # QG5 — NEVER emit PASS when no BED layers were supplied
     if not bed_indices:
-        qg5_status = GateStatus.PASS
-        qg5_detail = "No stratification BED layers supplied; QG5 skipped."
-        qg5_metric = "no BEDs"
+        qg5_status = GateStatus.NOT_ASSESSED
+        qg5_detail = "No stratification BED layers supplied; QG5 was not evaluated."
+        qg5_metric = "not assessed (no BEDs)"
     else:
         qg5_metric = f"union_blindspot={union_rate:.2%} ({union_blindspot_pass:,}/{pass_count:,})"
         if union_rate >= th.max_blindspot_rate_fail:
@@ -560,13 +806,16 @@ def audit_vcf(
         )
     )
 
+    not_assessed_gates = [g.gate_id for g in gates if g.status == GateStatus.NOT_ASSESSED]
     overall = _worst_status([g.status for g in gates])
     return AuditReport(
         tool_version=__version__,
-        vcf_path=str(vcf_path),
+        vcf_path=str(p),
         size_bytes=val.size_bytes,
         sha256=val.sha256,
         normalization_mode="trimmed_only",
+        strict_gates=strict_gates,
+        not_assessed_gates=not_assessed_gates,
         thresholds=th,
         validation=val,
         sample_summary=summary,

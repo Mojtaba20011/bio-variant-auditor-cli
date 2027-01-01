@@ -131,3 +131,27 @@ def test_helpers_canonicalize_and_unnormalized():
     assert is_unnormalized_allele("GCT", "GAT") is True
     assert is_unnormalized_allele("A", "G") is False
     assert is_unnormalized_allele("AT", "A") is False
+
+
+def test_infer_genome_build_from_headers():
+    from bio_variant_auditor.vcf_io import infer_genome_build
+
+    assert infer_genome_build("GRCh38.fa", {}, set()) == "GRCh38"
+    assert infer_genome_build("hg19.fa", {}, set()) == "GRCh37"
+    assert infer_genome_build(None, {"17": 83257441}, set()) == "GRCh38"
+    assert infer_genome_build(None, {"17": 81195210}, set()) == "GRCh37"
+    assert infer_genome_build(None, {}, set()) == "unknown"
+
+
+def test_validate_detects_sample_column_mismatch(write_vcf):
+    hdr = (
+        "##fileformat=VCFv4.2\n"
+        '##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">\n'
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\tS2\n"
+    )
+    p = write_vcf("bad_cols.vcf", ["chr17\t100\t.\tA\tG\t99\tPASS\t.\tGT\t0/1"], header=hdr)
+    rep = validate_vcf(p)
+    assert rep.status == GateStatus.FAIL
+    assert rep.sample_column_mismatches == 1
+    assert rep.malformed_records == 1
+

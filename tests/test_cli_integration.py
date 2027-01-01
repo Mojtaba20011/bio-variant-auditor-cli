@@ -109,3 +109,23 @@ def test_cli_audit_missing_bed_exits_1(demo_vcf: Path, tmp_path: Path):
     )
     assert res.exit_code == 1
 
+
+def test_cli_multisample_audit_and_normalize(tmp_path: Path):
+    ms_vcf = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "demo_multisample.vcf"
+    r_fail = runner.invoke(app, ["audit", str(ms_vcf)])
+    assert r_fail.exit_code == 1
+    assert "Multi-sample VCF detected" in r_fail.output
+
+    r_ok = runner.invoke(app, ["audit", str(ms_vcf), "--sample", "SAMPLE_B", "--json"])
+    assert r_ok.exit_code == 2  # WARN due to unnormalized/multi-allelic sites in demo_multisample.vcf
+    payload = json.loads(r_ok.output)
+    assert payload["sample_summary"]["sample_name"] == "SAMPLE_B"
+
+    out_ms = tmp_path / "ms_norm.vcf"
+    r_norm = runner.invoke(app, ["normalize", str(ms_vcf), "-o", str(out_ms), "--json"])
+    assert r_norm.exit_code == 0
+    n_payload = json.loads(r_norm.output)
+    assert n_payload["samples_processed"] == 2
+    assert n_payload["number_g_fields_remapped"] > 0
+
+

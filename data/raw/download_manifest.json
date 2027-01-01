@@ -51,6 +51,16 @@
       "verified": true
     },
     {
+      "name": "HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+      "kind": "bed",
+      "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+      "source": "verified_sibling_project2_cache",
+      "resolved_path": "C:\\Users\\xerkx\\OneDrive\\Desktop\\bioinformatic\\github_portfolio\\clinical-variant-pseudogene-audit\\data\\raw\\HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+      "size_bytes": 11494021,
+      "sha256": "fba9a57c36ec88e5d14ea3e259c8866c7935f4998d3ec0fa2d6c3962da5b5575",
+      "verified": true
+    },
+    {
       "name": "clinvar.vcf.gz",
       "kind": "vcf",
       "url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar.vcf.gz",

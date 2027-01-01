@@ -1,0 +1,6 @@
+chrom	pos	id	ref	alt	filter	dp	vaf	strand_bias_p	alt_strand_skew	orientation_skew	evidence_source	flags	regions
+chr10	100	rs1001	A	G	PASS	100	0.48	1.0	0.5	0.5	orientation_F1R2_F2R1	BLINDSPOT:LowMap	LowMap
+chr17	350	rs2003	C	T	PASS	100	0.06	0.028266	1.0	1.0	orientation_F1R2_F2R1	FFPE_SUSPECT	
+chr17	450	rs2004	G	T	PASS	120	0.05	0.028536	1.0	1.0	orientation_F1R2_F2R1	OXOG_SUSPECT	
+chr17	550	rs2005	T	G	PASS	100	0.22	3.3755e-06	1.0	0.5	orientation_F1R2_F2R1	STRAND_BIAS,BLINDSPOT:LowMap	LowMap
+chr17	602	rs2006	AT	A	PASS	80	0.45	1.0	0.5	0.5	orientation_F1R2_F2R1	BLINDSPOT:LowMap	LowMap

@@ -1,11 +1,13 @@
-"""Constant-memory O(1)-RAM streaming VCF/VCF.GZ reader and spec validator."""
+"""Streaming VCF/VCF.GZ reader, single-pass hasher, build detector, and spec validator."""
 
 from __future__ import annotations
 
 import gzip
 import hashlib
+import io
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, TextIO
@@ -14,7 +16,14 @@ from bio_variant_auditor.models import GateStatus, VCFValidationReport
 
 SUPPORTED_VCF_VERSIONS = frozenset({"VCFv4.1", "VCFv4.2", "VCFv4.3"})
 _FILEFORMAT_RE = re.compile(r"^##fileformat=(VCFv\d+\.\d+)\s*$")
+_REFERENCE_RE = re.compile(r"^##reference=(.+?)\s*$")
 _CANONICAL_BASES = frozenset("ACGTN*")
+
+# Authoritative GRCh38 vs GRCh37 canonical chromosome lengths for deterministic build inference.
+_BUILD_CONTIG_LENGTHS: dict[str, dict[str, int]] = {
+    "GRCh38": {"1": 248956422, "10": 133797422, "17": 83257441, "2": 242193529, "X": 156040895},
+    "GRCh37": {"1": 249250621, "10": 135534747, "17": 81195210, "2": 243199373, "X": 155270560},
+}
 
 
 @dataclass(slots=True)
@@ -23,6 +32,10 @@ class VCFHeader:
 
     fileformat: str | None = None
     raw_lines: list[str] = field(default_factory=list)
+    reference_header: str | None = None
+    contig_lengths: dict[str, int] = field(default_factory=dict)
+    contig_assemblies: set[str] = field(default_factory=set)
+    detected_genome_build: Literal["GRCh38", "GRCh37", "unknown"] = "unknown"
     samples: list[str] = field(default_factory=list)
     info_number: dict[str, str] = field(default_factory=dict)
     format_number: dict[str, str] = field(default_factory=dict)
@@ -31,7 +44,7 @@ class VCFHeader:
 
 @dataclass(slots=True)
 class VCFRecord:
-    """Lightweight representation of a single VCF data row."""
+    """Lightweight representation of a single VCF data row (supports multi-sample)."""
 
     chrom: str
     pos: int
@@ -42,8 +55,13 @@ class VCFRecord:
     filt: str
     info_raw: str
     fmt_raw: str | None
-    sample_raw: str | None
+    samples_raw: list[str]
     raw_line: str
+
+    @property
+    def sample_raw(self) -> str | None:
+        """Backward-compatible accessor for the primary (first) sample column."""
+        return self.samples_raw[0] if self.samples_raw else None
 
     def parse_info(self) -> dict[str, str]:
         """Parse INFO column lazily into a string mapping."""
@@ -60,13 +78,52 @@ class VCFRecord:
                 out[token] = "true"
         return out
 
-    def parse_format_sample(self) -> dict[str, str]:
-        """Parse FORMAT and first sample column lazily."""
-        if not self.fmt_raw or not self.sample_raw:
+    def parse_format_sample(self, sample_idx: int = 0) -> dict[str, str]:
+        """Parse FORMAT and the selected sample column lazily."""
+        if not self.fmt_raw or sample_idx < 0 or sample_idx >= len(self.samples_raw):
             return {}
         keys = self.fmt_raw.split(":")
-        vals = self.sample_raw.split(":")
+        vals = self.samples_raw[sample_idx].split(":")
         return dict(zip(keys, vals, strict=False))
+
+
+class _HashingRawStream(io.RawIOBase):
+    """Binary stream wrapper computing SHA-256 and exact byte length while reading."""
+
+    def __init__(self, raw: io.BufferedReader) -> None:
+        self._raw = raw
+        self._hasher = hashlib.sha256()
+        self.bytes_read = 0
+        self.eof_reached = False
+
+    def readable(self) -> bool:
+        return True
+
+    def read(self, size: int = -1) -> bytes:
+        data = self._raw.read(size)
+        if data:
+            self._hasher.update(data)
+            self.bytes_read += len(data)
+        else:
+            self.eof_reached = True
+        return data
+
+    def readinto(self, b: bytearray | memoryview) -> int:
+        n = self._raw.readinto(b)
+        if n:
+            view = memoryview(b)[:n]
+            self._hasher.update(view)
+            self.bytes_read += n
+            return n
+        self.eof_reached = True
+        return 0
+
+    def hexdigest(self) -> str:
+        return self._hasher.hexdigest()
+
+    def close(self) -> None:
+        self._raw.close()
+        super().close()
 
 
 def open_text_auto(path: str | Path) -> TextIO:
@@ -77,6 +134,41 @@ def open_text_auto(path: str | Path) -> TextIO:
     if magic == b"\x1f\x8b":
         return gzip.open(p, mode="rt", encoding="utf-8", errors="replace")
     return p.open(mode="rt", encoding="utf-8", errors="replace")
+
+
+@contextmanager
+def open_text_auto_with_hash(
+    path: str | Path,
+) -> Iterator[tuple[TextIO, Callable[[], tuple[str, int]]]]:
+    """Open plain-text or gzip file while computing streaming SHA-256 in a single pass.
+
+    If the caller stops before EOF (e.g., `max_records`), the returned resolver falls back
+    to draining/hashing the full file so the reported SHA-256 is always complete.
+    """
+    p = Path(path)
+    raw_fh = p.open("rb")
+    magic = raw_fh.read(2)
+    raw_fh.seek(0)
+    hash_stream = _HashingRawStream(raw_fh)
+    buffered = io.BufferedReader(hash_stream, buffer_size=1024 * 1024)
+    text_fh: TextIO
+    if magic == b"\x1f\x8b":
+        gz = gzip.GzipFile(fileobj=buffered, mode="rb")
+        text_fh = io.TextIOWrapper(gz, encoding="utf-8", errors="replace")
+    else:
+        text_fh = io.TextIOWrapper(buffered, encoding="utf-8", errors="replace")
+
+    def _get_hash_and_size() -> tuple[str, int]:
+        if not hash_stream.eof_reached:
+            # Drain remaining raw bytes only if caller exited early before EOF
+            while chunk := hash_stream.read(1024 * 1024):
+                _ = chunk
+        return hash_stream.hexdigest(), hash_stream.bytes_read
+
+    try:
+        yield text_fh, _get_hash_and_size
+    finally:
+        text_fh.close()
 
 
 def compute_sha256_and_size(path: str | Path, chunk_size: int = 1024 * 1024) -> tuple[str, int]:
@@ -101,6 +193,87 @@ def _parse_header_number(line: str) -> tuple[str, str] | None:
     return None
 
 
+def _parse_contig_meta(line: str) -> tuple[str, int | None, str | None] | None:
+    if "<" not in line or ">" not in line:
+        return None
+    inner = line[line.index("<") + 1 : line.rindex(">")]
+    m_id = re.search(r"(?:^|,)ID=([^,>]+)", inner)
+    if not m_id:
+        return None
+    m_len = re.search(r"(?:^|,)length=(\d+)", inner)
+    m_asm = re.search(r"(?:^|,)assembly=([^,>]+)", inner)
+    length = int(m_len.group(1)) if m_len else None
+    assembly = m_asm.group(1).strip().strip('"') if m_asm else None
+    return m_id.group(1), length, assembly
+
+
+def infer_genome_build(
+    reference_header: str | None,
+    contig_lengths: dict[str, int],
+    contig_assemblies: set[str] | None = None,
+) -> Literal["GRCh38", "GRCh37", "unknown"]:
+    """Deterministically infer GRCh38 vs GRCh37 from VCF header metadata.
+
+    Returns 'unknown' whenever metadata is missing or ambiguous.
+    """
+    candidates: set[str] = set()
+
+    # 1. Explicit assembly/reference strings
+    markers: list[str] = []
+    if reference_header:
+        markers.append(reference_header.lower())
+    if contig_assemblies:
+        markers.extend(a.lower() for a in contig_assemblies)
+    for txt in markers:
+        if any(tok in txt for tok in ("grch38", "hg38", "b38")):
+            candidates.add("GRCh38")
+        if any(tok in txt for tok in ("grch37", "hg19", "b37", "hs37d5")):
+            candidates.add("GRCh37")
+
+    # 2. Canonical contig length signatures (high-confidence)
+    for build, sig in _BUILD_CONTIG_LENGTHS.items():
+        for canon_c, exp_len in sig.items():
+            if contig_lengths.get(canon_c) == exp_len:
+                candidates.add(build)
+
+    if len(candidates) == 1:
+        val = next(iter(candidates))
+        return "GRCh38" if val == "GRCh38" else "GRCh37"
+    return "unknown"
+
+
+def update_header_from_line(header: VCFHeader, line: str) -> None:
+    """Populate a VCFHeader from a single `##...` or `#CHROM` header line."""
+    if line.startswith("##"):
+        header.raw_lines.append(line)
+        if m := _FILEFORMAT_RE.match(line):
+            header.fileformat = m.group(1)
+        elif m_ref := _REFERENCE_RE.match(line):
+            header.reference_header = m_ref.group(1)
+        elif line.startswith("##contig="):
+            if meta := _parse_contig_meta(line):
+                cid, clen, casm = meta
+                if clen is not None:
+                    header.contig_lengths[canonicalize_contig(cid)] = clen
+                if casm:
+                    header.contig_assemblies.add(casm)
+        elif line.startswith("##INFO="):
+            if pair := _parse_header_number(line):
+                header.info_number[pair[0]] = pair[1]
+        elif line.startswith("##FORMAT=") and (pair := _parse_header_number(line)):
+            header.format_number[pair[0]] = pair[1]
+    elif line.startswith("#CHROM"):
+        header.chrom_line = line
+        cols = line.split("\t")
+        if len(cols) > 9:
+            header.samples = cols[9:]
+        header.detected_genome_build = infer_genome_build(
+            header.reference_header,
+            header.contig_lengths,
+            header.contig_assemblies,
+        )
+
+
 def classify_contig_style(contigs: set[str]) -> Literal["chr_prefixed", "bare", "mixed", "empty"]:
     """Classify chromosome naming convention for drift detection."""
     if not contigs:
@@ -113,7 +286,10 @@ def classify_contig_style(contigs: set[str]) -> Literal["chr_prefixed", "bare", 
 
 
 def canonicalize_contig(chrom: str) -> str:
-    """Normalize contig names for cross-build comparison (chr17 -> 17, chrM/MT -> MT)."""
+    """Normalize contig naming style within the same genome build (chr17 -> 17, chrM/MT -> MT).
+
+    Important: This does NOT liftover or convert coordinates between GRCh37 and GRCh38.
+    """
     c = chrom.strip()
     if c.lower().startswith("chr"):
         c = c[3:]
@@ -138,7 +314,7 @@ def stream_vcf(
 ) -> tuple[VCFHeader, Iterator[VCFRecord]]:
     """Open a VCF/VCF.GZ file, parse header eagerly, and return a streaming iterator.
 
-    Note: Caller should consume the iterator promptly or use `iter_vcf_records`.
+    Note: Caller should consume the iterator promptly so the underlying file handle closes.
     """
     fh = open_text_auto(path)
     header = VCFHeader()
@@ -148,24 +324,17 @@ def stream_vcf(
         line = raw.rstrip("\r\n")
         if not line:
             continue
-        if line.startswith("##"):
-            header.raw_lines.append(line)
-            if m := _FILEFORMAT_RE.match(line):
-                header.fileformat = m.group(1)
-            elif line.startswith("##INFO="):
-                if pair := _parse_header_number(line):
-                    header.info_number[pair[0]] = pair[1]
-            elif line.startswith("##FORMAT=") and (pair := _parse_header_number(line)):
-                header.format_number[pair[0]] = pair[1]
-        elif line.startswith("#CHROM"):
-            header.chrom_line = line
-            cols = line.split("\t")
-            if len(cols) > 9:
-                header.samples = cols[9:]
+        if line.startswith("#"):
+            update_header_from_line(header, line)
         else:
             first_data_line = line
             break
 
+    header.detected_genome_build = infer_genome_build(
+        header.reference_header,
+        header.contig_lengths,
+        header.contig_assemblies,
+    )
     canon_filter = {canonicalize_contig(c) for c in contig_filter} if contig_filter else None
 
     def _gen() -> Iterator[VCFRecord]:
@@ -208,7 +377,7 @@ def parse_vcf_line(line: str) -> VCFRecord | None:
         pos = int(cols[1])
     except ValueError:
         return None
-    if pos < 1:
+    if pos < 1 or not cols[3] or not cols[4]:
         return None
     qual: float | None = None
     if cols[5] != ".":
@@ -218,7 +387,7 @@ def parse_vcf_line(line: str) -> VCFRecord | None:
             qual = None
     alts = cols[4].split(",") if cols[4] and cols[4] != "." else []
     fmt_raw = cols[8] if len(cols) > 8 else None
-    sample_raw = cols[9] if len(cols) > 9 else None
+    samples_raw = cols[9:] if len(cols) > 9 else []
     return VCFRecord(
         chrom=cols[0],
         pos=pos,
@@ -229,7 +398,7 @@ def parse_vcf_line(line: str) -> VCFRecord | None:
         filt=cols[6],
         info_raw=cols[7],
         fmt_raw=fmt_raw,
-        sample_raw=sample_raw,
+        samples_raw=samples_raw,
         raw_line=line,
     )
 
@@ -239,7 +408,7 @@ def validate_vcf(
     contig_filter: set[str] | None = None,
     max_records: int | None = None,
 ) -> VCFValidationReport:
-    """Validate VCF header, coordinates, alleles, and contig consistency in O(1) RAM."""
+    """Validate VCF header, coordinates, alleles, build metadata, and SHA-256 in a single pass."""
     p = Path(path)
     if not p.exists():
         return VCFValidationReport(
@@ -250,17 +419,16 @@ def validate_vcf(
             status=GateStatus.FAIL,
         )
 
-    sha256, size_bytes = compute_sha256_and_size(p)
     warnings: list[str] = []
     errors: list[str] = []
     contigs: set[str] = set()
     canon_filter = {canonicalize_contig(c) for c in contig_filter} if contig_filter else None
 
-    fileformat: str | None = None
+    header = VCFHeader()
     has_chrom_header = False
-    samples: list[str] = []
     total_records = 0
     malformed_records = 0
+    sample_col_mismatches = 0
     non_monotonic = 0
     multiallelic = 0
     unnormalized = 0
@@ -269,27 +437,29 @@ def validate_vcf(
     last_pos: int = -1
     seen_chroms: set[str] = set()
 
-    with open_text_auto(p) as fh:
+    with open_text_auto_with_hash(p) as (fh, get_hash):
         for raw in fh:
             line = raw.rstrip("\r\n")
             if not line:
                 continue
             if line.startswith("##"):
-                if m := _FILEFORMAT_RE.match(line):
-                    fileformat = m.group(1)
+                update_header_from_line(header, line)
                 continue
             if line.startswith("#CHROM"):
                 has_chrom_header = True
+                update_header_from_line(header, line)
                 cols = line.split("\t")
                 if len(cols) < 8:
                     errors.append(f"Invalid #CHROM header column count: {len(cols)} (expected >= 8)")
-                if len(cols) > 9:
-                    samples = cols[9:]
                 continue
 
             cols = line.split("\t")
             if len(cols) < 8:
                 malformed_records += 1
+                continue
+            if header.samples and (len(cols) - 9) != len(header.samples):
+                malformed_records += 1
+                sample_col_mismatches += 1
                 continue
             chrom = cols[0]
             if canon_filter is not None and canonicalize_contig(chrom) not in canon_filter:
@@ -299,15 +469,11 @@ def validate_vcf(
             except ValueError:
                 malformed_records += 1
                 continue
-            if pos < 1 or not cols[3]:
+            if pos < 1 or not cols[3] or not cols[4]:
                 malformed_records += 1
                 continue
             ref = cols[3]
             alts = cols[4].split(",") if cols[4] and cols[4] != "." else []
-            # Accept monomorphic/empty ALT='.' records per VCFv4.1–4.3 spec (matches parse_vcf_line)
-            if not cols[4]:
-                malformed_records += 1
-                continue
 
             total_records += 1
             contigs.add(chrom)
@@ -331,17 +497,26 @@ def validate_vcf(
 
             if max_records is not None and total_records >= max_records:
                 break
+        sha256, size_bytes = get_hash()
 
-    ff_ok = fileformat in SUPPORTED_VCF_VERSIONS
-    if not fileformat:
+    detected_build = infer_genome_build(
+        header.reference_header,
+        header.contig_lengths,
+        header.contig_assemblies,
+    )
+    ff_ok = header.fileformat in SUPPORTED_VCF_VERSIONS
+    if not header.fileformat:
         errors.append("Missing ##fileformat header line.")
     elif not ff_ok:
-        warnings.append(f"Unsupported or legacy VCF version: {fileformat} (supported: 4.1–4.3).")
+        warnings.append(f"Unsupported or legacy VCF version: {header.fileformat} (supported: 4.1–4.3).")
 
     if not has_chrom_header:
         errors.append("Missing #CHROM header line.")
     if malformed_records > 0:
-        errors.append(f"Detected {malformed_records} malformed VCF record(s).")
+        msg = f"Detected {malformed_records} malformed VCF record(s)."
+        if sample_col_mismatches > 0:
+            msg += f" ({sample_col_mismatches} sample column count mismatch(es))."
+        errors.append(msg)
     if non_monotonic > 0:
         warnings.append(f"Detected {non_monotonic} out-of-order (non-monotonic) coordinate jump(s).")
 
@@ -360,12 +535,15 @@ def validate_vcf(
         path=str(p),
         size_bytes=size_bytes,
         sha256=sha256,
-        fileformat=fileformat,
+        fileformat=header.fileformat,
         fileformat_supported=ff_ok,
         has_chrom_header=has_chrom_header,
-        samples=samples,
+        reference_header=header.reference_header,
+        detected_genome_build=detected_build,
+        samples=header.samples,
         total_records=total_records,
         malformed_records=malformed_records,
+        sample_column_mismatches=sample_col_mismatches,
         non_monotonic_events=non_monotonic,
         contig_style=contig_style,
         unique_contigs=sorted(contigs),

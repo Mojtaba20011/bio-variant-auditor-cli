@@ -1,4 +1,4 @@
-# CLI Reference — `bva` (`bio-variant-auditor`)
+# CLI Reference — `bva` (`bio-variant-auditor` v1.1.0)
 
 Both `bva` and `python -m bio_variant_auditor` expose identical commands.
 
@@ -6,66 +6,51 @@ Both `bva` and `python -m bio_variant_auditor` expose identical commands.
 
 | Exit Code | Status | Meaning |
 |---:|---|---|
-| `0` | `PASS` | All evaluated quality gates (`QG1–QG5`) passed. |
-| `2` | `WARN` | No `FAIL` gates, at least one warning (e.g., mixed contigs, unnormalized alleles, mild artifact/blind-spot rate). |
-| `1` | `FAIL` | At least one hard failure (missing/malformed VCF, severe `PASS` artifact burden, or high blind-spot rate). |
+| `0` | `PASS` / `NOT_ASSESSED` | No `FAIL`/`WARN` gates. Un-evaluated gates (e.g., `QG4` without strand tags or `QG5` without `--bed`) are listed in `not_assessed_gates`. |
+| `2` | `WARN` | No `FAIL` gates, at least one warning (or `QG4=NOT_ASSESSED` under `--strict-gates`). |
+| `1` | `FAIL` | Hard failure, missing/malformed input, multi-sample `audit` without `--sample`, `REF` mismatch under default policy, or genome-build mismatch in `diff`. |
 
 ---
 
 ## Subcommands
 
 ### 1. `bva validate <VCF>`
-Validates `VCFv4.1–4.3` headers, coordinate monotonicity, malformed records, contig naming style, multi-allelic/unnormalized counts, and computes `SHA-256`.
-
-```bash
-bva validate data/fixtures/demo_clinical.vcf
-bva validate data/fixtures/demo_clinical.vcf --json
-```
+Single-pass validation of `VCFv4.1–4.3` headers, detected genome build, sample-column counts, coordinate monotonicity, malformed records, contig naming style, and `SHA-256`.
 
 ### 2. `bva audit <VCF>`
-Runs the full `O(1)`-RAM forensic audit across `QG1–QG5`.
-
-```bash
-bva audit data/fixtures/demo_clinical.vcf \
-  --bed LowMap=data/fixtures/demo_regions.bed \
-  --out-dir results/demo_audit
-```
+Single-pass streaming forensic audit across `QG1–QG5` with bounded `100,000`-item Reservoir Sampling for `DP`/`VAF`.
 
 | Flag | Description |
 |---|---|
 | `--bed, -b LABEL=PATH` | Repeatable BED stratification layer (`.bed` or `.bed.gz`). |
-| `--config, -c PATH` | Optional JSON file overriding `AuditThresholds` defaults. |
-| `--out-dir, -o PATH` | Directory to write `audit_report.json`, `flagged_variants.tsv`, and `audit_report.html`. |
-| `--json` | Print full Pydantic JSON report to stdout. |
-| `--html / --no-html` | Toggle standalone HTML generation when `--out-dir` is supplied. |
-| `--contig NAME` | Repeatable contig filter (canonicalized: `chr17` matches `17`). |
+| `--sample, -s NAME` | Target sample name (required for multi-sample VCFs). |
+| `--strict-gates` | Promote `QG4 NOT_ASSESSED` (missing strand/orientation fields) to `WARN` (exit `2`). |
+| `--config, -c PATH` | JSON file overriding `AuditThresholds` (including active `min_vaf`). |
+| `--out-dir, -o PATH` | Write `audit_report.json`, `flagged_variants.tsv`, and Tactile Black `audit_report.html`. |
+| `--json` | Emit full Pydantic JSON report to stdout. |
+| `--html / --no-html` | Toggle HTML report output when `--out-dir` is set. |
+| `--contig NAME` | Repeatable canonicalized contig filter (`chr17` matches `17`). |
 
 ### 3. `bva normalize <VCF> -o <OUT_VCF>`
-Runs Tan, Abecasis & Kang (2015) parsimonious trimming and multi-allelic splitting with `Number=A`/`Number=R` INFO/FORMAT remapping.
+Tan et al. (2015) normalization and multi-allelic splitting with `Number=A`/`R`/`G` (`PL`/`GL`/`GP`) remapping across **all** sample columns.
 
-```bash
-bva normalize data/fixtures/demo_clinical.vcf -o normalized.vcf
-bva normalize input.vcf -o left_aligned.vcf --fasta ref.fa --json
-```
+| Flag | Description |
+|---|---|
+| `--fasta, -f PATH` | Reference FASTA (uses `.fai` disk index or auto-scans byte offsets on uncompressed files). |
+| `--ref-mismatch {error,skip,warn}` | Policy when VCF `REF` disagrees with `--fasta` (default: `error`). |
+| `--split-multiallelic / --no-split-multiallelic` | Toggle multi-allelic decomposition (default: split). |
+| `--json` | Emit JSON `NormalizationStats`. |
 
 ### 4. `bva diff <VCF_A> <VCF_B>`
-Compares naive `CHROM:POS:REF:ALT` matching against canonical normalized biallelic matching.
+Compares naive `CHROM:POS:REF:ALT` keys vs. canonical normalized biallelic keys (`O(N)` RAM).
 
-```bash
-bva diff data/fixtures/demo_clinical.vcf normalized.vcf --json --out-tsv discordant.tsv
-```
+| Flag | Description |
+|---|---|
+| `--fasta, -f PATH` | Optional reference FASTA for left-aligned comparison. |
+| `--allow-build-mismatch` | Allow comparing differing detected genome builds (`GRCh37` vs `GRCh38`). |
+| `--ref-mismatch {error,skip,warn}` | Policy when VCF `REF` disagrees with `--fasta` (default: `error`). |
+| `--out-tsv PATH` | Write discordant canonical keys to TSV. |
+| `--json` | Emit JSON `DiffSummary`. |
 
 ### 5. `bva benchmark`
-Executes `benchmarks/run_portfolio_benchmark.py` (verifying GRCh38 `ClinVar` + `GIAB` SHA-256 checksums, generating figures and `results/report.html`).
-
----
-
-## Quality Gates (`QG1–QG5`)
-
-| Gate ID | Checks | Default Thresholds |
-|---|---|---|
-| `QG1_FORMAT_PROVENANCE` | `##fileformat` (`VCFv4.1–4.3`), `#CHROM`, malformed rows, monotonicity, `SHA-256` | `malformed=0` |
-| `QG2_CONTIG_NORMALIZATION` | Contig style (`chr`/`bare`/`mixed`), unnormalized allele rate, multi-allelic rate | `unnorm <= 1%`, `multi <= 5%` |
-| `QG3_SAMPLE_QC` | `Ti/Tv` (if `SNVs >= 20`), `Het/Hom`, median `DP`, missing `GT` rate | `Ti/Tv in [1.8, 3.5]`, `miss_GT <= 5%` |
-| `QG4_ARTIFACT_SCREEN` | `PASS` Fisher strand bias (`p < 0.01`, skew `>= 90%`), low-VAF `FFPE` (`C>T`/`G>A`), `8-oxoG` (`G>T`/`C>A`) | `warn >= 1%`, `fail >= 10%` |
-| `QG5_STRATIFICATION_RISK` | Exact 0-based half-open union overlap across supplied BED layers | `warn >= 5%`, `fail >= 25%` |
+Runs `benchmarks/run_portfolio_benchmark.py`.

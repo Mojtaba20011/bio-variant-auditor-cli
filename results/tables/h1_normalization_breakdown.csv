@@ -1,5 +1,5 @@
-category,records_a,records_b,naive_shared,naive_jaccard,normalized_shared,normalized_jaccard,rescued_fn
+category,records_a,records_b,naive_shared,naive_jaccard,normalized_shared,normalized_jaccard,recovered
 chr_drift,452460,452460,0,0.0,452460,1.0,452460
 unnormalized,500,500,0,0.0,500,1.0,500
 multiallelic,39773,85898,0,0.0,85898,1.0,85898
-combined,452460,452460,0,0.0,452460,1.0,452460
+combined_chr_drift,452460,452460,0,0.0,452460,1.0,452460

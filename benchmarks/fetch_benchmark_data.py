@@ -54,6 +54,13 @@ EXPECTED_FILES: list[dict[str, str | int]] = [
         "sha256": "adb4d4a50048aa13353a06b84fcfcbca09a5d17525efaa4cea44f8822e81175c",
     },
     {
+        "name": "HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+        "kind": "bed",
+        "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+        "size_bytes": 11494021,
+        "sha256": "fba9a57c36ec88e5d14ea3e259c8866c7935f4998d3ec0fa2d6c3962da5b5575",
+    },
+    {
         "name": "clinvar.vcf.gz",
         "kind": "vcf",
         "url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar.vcf.gz",

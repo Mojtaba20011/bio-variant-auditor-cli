@@ -1,0 +1,16 @@
+##fileformat=VCFv4.2
+##source=bio-variant-auditor-multisample-fixture
+##reference=GRCh38
+##contig=<ID=chr17,length=83257441>
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total read depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele frequency for each ALT allele">
+##INFO=<ID=AC,Number=A,Type=Integer,Description="Allele count for each ALT allele">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Sample read depth">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths">
+##FORMAT=<ID=PL,Number=G,Type=Integer,Description="Phred-scaled genotype likelihoods">
+##FORMAT=<ID=GL,Number=G,Type=Float,Description="Genotype likelihoods">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE_A	SAMPLE_B
+chr17	100	rs5001	A	G	99	PASS	DP=160;AF=0.50;AC=2	GT:DP:AD:PL:GL	0/1:80:40,40:120,0,120:-12.0,0.0,-12.0	0/1:80:40,40:115,0,115:-11.5,0.0,-11.5
+chr17	210	rs5002	GCT	GAT,GTT	95	PASS	DP=200;AF=0.35,0.15;AC=1,1	GT:DP:AD:PL:GL	0/1:100:50,35,15:100,0,120,90,140,200:-10.0,0.0,-12.0,-9.0,-14.0,-20.0	1/2:100:20,40,40:180,90,60,80,0,70:-18.0,-9.0,-6.0,-8.0,0.0,-7.0
+chr17	350	rs5003	C	T	99	PASS	DP=140;AF=0.50;AC=2	GT:DP:AD:PL:GL	0/1:70:35,35:95,0,95:-9.5,0.0,-9.5	1/1:70:0,70:210,30,0:-21.0,-3.0,0.0

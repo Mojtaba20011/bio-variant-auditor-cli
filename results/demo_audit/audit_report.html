@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>bva Audit Report — demo_clinical.vcf</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.58;
+    color: #4f4f4f;
+    background: #e7e7e7;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    margin: 0 auto;
+    padding: 44px 22px 56px;
+    max-width: 760px;
+  }
+  a { color: #d5000d; text-decoration: none; }
+  a:hover { color: #c5000c; text-decoration: underline; }
+  h1, h2, h3 { color: #303030; font-weight: bold; line-height: 1.25; }
+  h1 { font-size: 30px; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 34px 0 10px; scroll-margin-top: 18px; }
+  h3 { font-size: 17px; margin: 22px 0 8px; }
+  p { margin: 10px 0 16px; text-align: justify; text-justify: inter-word; }
+  b, strong { font-weight: bold; color: #303030; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+    font-size: 0.92em;
+    color: #222;
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-shadow: none;
+  }
+  .doc-title-block { text-align: center; margin-bottom: 26px; }
+  .doc-title-block h1 { text-align: center; margin-bottom: 14px; }
+  .doc-author { font-size: 15px; color: #303030; margin: 4px 0; }
+  .doc-affiliation { font-size: 14px; color: #555; margin: 2px 0; }
+  .doc-date { font-size: 14px; color: #555; margin: 12px 0 0; }
+  .print-link {
+    margin-left: 10px; cursor: pointer; background: none; border: none;
+    padding: 0; font: inherit; color: #d5000d; text-shadow: none;
+  }
+  .print-link:hover { color: #c5000c; text-decoration: underline; }
+  .toc { margin: 18px 0 28px; }
+  .toc-links { line-height: 1.7; font-size: 15px; }
+  .alert {
+    padding: 12px 16px; margin: 18px 0 22px;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+    border: 1px solid #bababa; border-radius: 4px;
+    color: #444; background-color: #f8f8f8;
+    font-size: 15px; line-height: 1.55; text-align: justify; text-justify: inter-word;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 12px 0 22px; }
+  table {
+    width: 100%; border-collapse: collapse; border: 2px solid #d4d4d4;
+    background: #f4f4f4; font-size: 13px; font-variant-numeric: tabular-nums; text-shadow: none;
+  }
+  th, td { border: 2px solid #dcdcdc; padding: 6px 8px; text-align: center; color: #303030; vertical-align: middle; }
+  th { font-weight: 700; background: #ebebeb; white-space: nowrap; }
+  tbody tr:hover td { background: #ffffff; }
+  table.summary-grid .val { font-size: 14.5px; font-weight: bold; }
+  figure { margin: 22px 0 26px; padding: 10px; background: #f8f8f8; border: 2px solid #d4d4d4; text-align: center; }
+  figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: #ffffff; cursor: zoom-in; }
+  figcaption { font-size: 13.5px; color: #4f4f4f; margin-top: 8px; text-align: left; line-height: 1.48; }
+  .badge {
+    display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 700;
+    white-space: nowrap; border: 1px solid #6b8e78; background: #e8f0eb; color: #21402d;
+  }
+  .badge-context {
+    border-color: #9c7a3c; background: #f5efe1; color: #5c4314;
+  }
+  .badge-na {
+    border-color: #64748b; background: #e2e8f0; color: #334155;
+  }
+  .badge-warn {
+    border-color: #b45309; background: #fef3c7; color: #78350f;
+  }
+  .badge-fail {
+    border-color: #991b1b; background: #fee2e2; color: #7f1d1d;
+  }
+  footer { margin-top: 38px; padding-top: 16px; border-top: 1px solid #c6c6c6; font-size: 13px; color: #666; text-align: center; }
+  .lightbox {
+    position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center;
+    background: rgba(30, 30, 30, 0.88); padding: 20px; text-shadow: none;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner {
+    max-width: 94vw; max-height: 92vh; background: #f8f8f8; border: 2px solid #bababa;
+    border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 8px; position: relative;
+  }
+  .lightbox-inner img { max-width: 100%; max-height: 76vh; object-fit: contain; background: #ffffff; cursor: zoom-out; }
+  .lightbox-caption { font-size: 13.5px; color: #303030; line-height: 1.45; }
+  .lightbox-close {
+    position: absolute; top: -13px; right: -13px; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid #999; background: #f8f8f8; color: #303030; font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  @media (max-width: 600px) {
+    body { padding: 24px 14px 40px; font-size: 15px; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 19px; }
+    p, .alert { text-align: left; }
+  }
+  @media print {
+    body { background: #ffffff; color: #000000; text-shadow: none; max-width: none; padding: 0; font-size: 10pt; }
+    .print-link, .lightbox { display: none !important; }
+    figure, .alert, .table-wrap, tr { break-inside: avoid; }
+    h2, h3 { break-after: avoid; }
+    a { color: #000000; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="doc-title-block">
+  <h1>VCF Forensic Audit Report</h1>
+  <p class="doc-author"><b>bio-variant-auditor</b> (<code>bva</code> v1.1.0)</p>
+  <p class="doc-affiliation">Target: <code>demo_clinical.vcf</code> &middot; Sample: <code>DEMO_SAMPLE</code> &middot; Build: <code>GRCh38</code></p>
+  <p class="doc-date">Overall: <span class='badge badge-fail'>FAIL</span> &middot; Exit code: <code>1</code> &middot; Runtime: <code>0.009s</code> <button type="button" class="print-link" onclick="window.print()">Print / Save PDF</button></p>
+</div>
+
+<p>
+<b>Summary.</b> SHA-256 <code>4081cfee25b0767a…</code> (2,375 bytes). Audited <b>12</b> records (<b>12</b> PASS; 9 SNVs, 1 indels, 1 multi-allelic, 1 unnormalized). Ti/Tv = <b>2.00</b>, DP sampling = <code>exact</code> (n=12/12), low-VAF PASS flags = <b>0</b>, artifact evidence mode = <code>orientation_F1R2_F2R1</code>.
+</p>
+
+
+
+<h2>Quality Gates (QG1–QG5)</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Gate</th><th>Status</th><th>Observed</th><th>Threshold</th><th>Detail</th></tr></thead>
+    <tbody><tr><td><b>QG1_FORMAT_PROVENANCE</b></td><td><span class='badge'>PASS</span></td><td>VCFv4.2 | build=GRCh38 | malformed=0</td><td>VCFv4.1–4.3, malformed=0</td><td>SHA-256=4081cfee25b0…; 12 records checked; non_monotonic=0.</td></tr>
+<tr><td><b>QG2_CONTIG_NORMALIZATION</b></td><td><span class='badge badge-warn'>WARN</span></td><td>style=chr_prefixed | unnorm=8.33% | multi=8.33%</td><td>unnorm&lt;=1%, multi&lt;=5%</td><td>1 unnormalized and 1 multi-allelic sites. Run `bva normalize` before naive matching.</td></tr>
+<tr><td><b>QG3_SAMPLE_QC</b></td><td><span class='badge'>PASS</span></td><td>Ti/Tv=2.00 | median_DP=100 | low_VAF=0</td><td>Ti/Tv in [1.8, 3.5], miss_GT&lt;=5%, min_VAF=0.05</td><td>Sample QC within reference bounds (DP sampling: exact).</td></tr>
+<tr><td><b>QG4_ARTIFACT_SCREEN</b></td><td><span class='badge badge-fail'>FAIL</span></td><td>rate=25.00% (unique=3; SB=1, FFPE=1, 8-oxoG=1)</td><td>warn&gt;=1%, fail&gt;=10%</td><td>unique=3/12 (SB=1, FFPE=1, 8-oxoG=1; evidence=orientation_F1R2_F2R1). Severe artifact-suspect burden in PASS calls.</td></tr>
+<tr><td><b>QG5_STRATIFICATION_RISK</b></td><td><span class='badge badge-fail'>FAIL</span></td><td>union_blindspot=25.00% (3/12)</td><td>warn&gt;=5%, fail&gt;=25%</td><td>Exact 0-based half-open overlap across 1 BED layer(s); contig_prefix_mismatches=0.</td></tr></tbody>
+  </table>
+</div>
+
+<h2>BED Stratification Layers</h2><div class='table-wrap'><table><thead><tr><th>Layer</th><th>Intervals</th><th>PASS Hits</th><th>Rate</th><th>chr Mismatches</th></tr></thead><tbody><tr><td>LowMap</td><td>3</td><td>3</td><td>25.00%</td><td>0</td></tr></tbody></table></div>
+<h2>Flagged PASS Variants (Top 5 of 5)</h2><div class='table-wrap'><table><thead><tr><th>Locus</th><th>Alleles</th><th>DP</th><th>VAF</th><th>Flags</th></tr></thead><tbody><tr><td>chr10:100</td><td>A&gt;G</td><td>100</td><td>0.480</td><td>BLINDSPOT:LowMap</td></tr><tr><td>chr17:350</td><td>C&gt;T</td><td>100</td><td>0.060</td><td>FFPE_SUSPECT</td></tr><tr><td>chr17:450</td><td>G&gt;T</td><td>120</td><td>0.050</td><td>OXOG_SUSPECT</td></tr><tr><td>chr17:550</td><td>T&gt;G</td><td>100</td><td>0.220</td><td>STRAND_BIAS,BLINDSPOT:LowMap</td></tr><tr><td>chr17:602</td><td>AT&gt;A</td><td>80</td><td>0.450</td><td>BLINDSPOT:LowMap</td></tr></tbody></table></div>
+
+<div class="alert">
+  <b>Research Use Only.</b> Artifact flags (<code>FFPE_SUSPECT</code>, <code>OXOG_SUSPECT</code>, <code>STRAND_BIAS</code>) provide pre-interpretation screening only and are not a substitute for clinical variant interpretation or orthogonal confirmation.
+</div>
+
+<footer>
+  Generated by <code>bio_variant_auditor.report.write_audit_outputs()</code>
+</footer>
+</body>
+</html>

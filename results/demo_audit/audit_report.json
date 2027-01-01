@@ -1,0 +1,256 @@
+{
+  "tool_version": "1.1.0",
+  "vcf_path": "data\\fixtures\\demo_clinical.vcf",
+  "size_bytes": 2375,
+  "sha256": "4081cfee25b0767a80201294fadd16b83af51f31ed44e7f27f0c5b8fb6aec3be",
+  "normalization_mode": "trimmed_only",
+  "strict_gates": false,
+  "not_assessed_gates": [],
+  "thresholds": {
+    "min_dp": 20,
+    "min_vaf": 0.05,
+    "strand_bias_p": 0.01,
+    "strand_bias_skew": 0.9,
+    "ffpe_vaf_max": 0.1,
+    "oxog_vaf_max": 0.1,
+    "titv_min": 1.8,
+    "titv_max": 3.5,
+    "max_missing_gt_rate": 0.05,
+    "max_blindspot_rate_warn": 0.05,
+    "max_blindspot_rate_fail": 0.25,
+    "max_artifact_rate_warn": 0.01,
+    "max_artifact_rate_fail": 0.1,
+    "max_unnormalized_rate_warn": 0.01,
+    "max_multiallelic_rate_warn": 0.05,
+    "min_snvs_for_titv": 20
+  },
+  "validation": {
+    "path": "data\\fixtures\\demo_clinical.vcf",
+    "size_bytes": 2375,
+    "sha256": "4081cfee25b0767a80201294fadd16b83af51f31ed44e7f27f0c5b8fb6aec3be",
+    "fileformat": "VCFv4.2",
+    "fileformat_supported": true,
+    "has_chrom_header": true,
+    "reference_header": "GRCh38_demo_mini",
+    "detected_genome_build": "GRCh38",
+    "samples": [
+      "DEMO_SAMPLE"
+    ],
+    "total_records": 12,
+    "malformed_records": 0,
+    "sample_column_mismatches": 0,
+    "non_monotonic_events": 0,
+    "contig_style": "chr_prefixed",
+    "unique_contigs": [
+      "chr10",
+      "chr17"
+    ],
+    "multiallelic_records": 1,
+    "unnormalized_alleles": 1,
+    "duplicate_positions": 0,
+    "warnings": [],
+    "errors": [],
+    "status": "PASS"
+  },
+  "sample_summary": {
+    "sample_name": "DEMO_SAMPLE",
+    "total_records": 12,
+    "pass_records": 12,
+    "non_pass_records": 0,
+    "snv_records": 9,
+    "indel_records": 1,
+    "mnv_or_complex_records": 2,
+    "multiallelic_records": 1,
+    "unnormalized_alleles": 1,
+    "transitions": 6,
+    "transversions": 3,
+    "titv_ratio": 2.0,
+    "het_calls": 11,
+    "hom_alt_calls": 1,
+    "hom_ref_calls": 0,
+    "missing_gt_calls": 0,
+    "het_hom_ratio": 11.0,
+    "missing_gt_rate": 0.0,
+    "dp_p10": 85.3,
+    "dp_p50": 100.0,
+    "dp_p90": 119.0,
+    "vaf_median": 0.4753,
+    "dp_total_observed": 12,
+    "dp_sample_n": 12,
+    "dp_sampling_method": "exact",
+    "vaf_sampling_method": "exact",
+    "low_dp_pass_count": 0,
+    "low_vaf_pass_count": 0,
+    "strand_bias_pass_count": 1,
+    "ffpe_suspect_count": 1,
+    "oxog_suspect_count": 1,
+    "artifact_evidence_mode": "orientation_F1R2_F2R1",
+    "substitution_spectrum": {
+      "C>A": 1,
+      "C>G": 0,
+      "C>T": 4,
+      "T>A": 1,
+      "T>C": 2,
+      "T>G": 1
+    }
+  },
+  "stratifications": [
+    {
+      "layer": "LowMap",
+      "bed_path": "data\\fixtures\\demo_regions.bed",
+      "intervals_loaded": 3,
+      "pass_variants_checked": 12,
+      "overlapping_pass_variants": 3,
+      "overlap_rate": 0.25,
+      "contig_prefix_mismatches": 0
+    }
+  ],
+  "union_blindspot_pass_count": 3,
+  "union_blindspot_pass_rate": 0.25,
+  "gates": [
+    {
+      "gate_id": "QG1_FORMAT_PROVENANCE",
+      "title": "VCF Format & Provenance",
+      "status": "PASS",
+      "metric_value": "VCFv4.2 | build=GRCh38 | malformed=0",
+      "threshold": "VCFv4.1\u20134.3, malformed=0",
+      "detail": "SHA-256=4081cfee25b0\u2026; 12 records checked; non_monotonic=0."
+    },
+    {
+      "gate_id": "QG2_CONTIG_NORMALIZATION",
+      "title": "Contig & Allele Normalization",
+      "status": "WARN",
+      "metric_value": "style=chr_prefixed | unnorm=8.33% | multi=8.33%",
+      "threshold": "unnorm<=1%, multi<=5%",
+      "detail": "1 unnormalized and 1 multi-allelic sites. Run `bva normalize` before naive matching."
+    },
+    {
+      "gate_id": "QG3_SAMPLE_QC",
+      "title": "Sample QC (Ti/Tv, Het/Hom, DP, VAF)",
+      "status": "PASS",
+      "metric_value": "Ti/Tv=2.00 | median_DP=100 | low_VAF=0",
+      "threshold": "Ti/Tv in [1.8, 3.5], miss_GT<=5%, min_VAF=0.05",
+      "detail": "Sample QC within reference bounds (DP sampling: exact)."
+    },
+    {
+      "gate_id": "QG4_ARTIFACT_SCREEN",
+      "title": "PASS Artifact Screening (SB/FFPE/8-oxoG)",
+      "status": "FAIL",
+      "metric_value": "rate=25.00% (unique=3; SB=1, FFPE=1, 8-oxoG=1)",
+      "threshold": "warn>=1%, fail>=10%",
+      "detail": "unique=3/12 (SB=1, FFPE=1, 8-oxoG=1; evidence=orientation_F1R2_F2R1). Severe artifact-suspect burden in PASS calls."
+    },
+    {
+      "gate_id": "QG5_STRATIFICATION_RISK",
+      "title": "BED Blind-Spot Stratification",
+      "status": "FAIL",
+      "metric_value": "union_blindspot=25.00% (3/12)",
+      "threshold": "warn>=5%, fail>=25%",
+      "detail": "Exact 0-based half-open overlap across 1 BED layer(s); contig_prefix_mismatches=0."
+    }
+  ],
+  "flagged_variants": [
+    {
+      "chrom": "chr10",
+      "pos": 100,
+      "vid": "rs1001",
+      "ref": "A",
+      "alt": "G",
+      "filter_status": "PASS",
+      "vaf": 0.48,
+      "dp": 100,
+      "strand_bias_p": 1.0,
+      "alt_strand_skew": 0.5,
+      "orientation_skew": 0.5,
+      "evidence_source": "orientation_F1R2_F2R1",
+      "flags": [
+        "BLINDSPOT:LowMap"
+      ],
+      "regions": [
+        "LowMap"
+      ]
+    },
+    {
+      "chrom": "chr17",
+      "pos": 350,
+      "vid": "rs2003",
+      "ref": "C",
+      "alt": "T",
+      "filter_status": "PASS",
+      "vaf": 0.06,
+      "dp": 100,
+      "strand_bias_p": 0.028266,
+      "alt_strand_skew": 1.0,
+      "orientation_skew": 1.0,
+      "evidence_source": "orientation_F1R2_F2R1",
+      "flags": [
+        "FFPE_SUSPECT"
+      ],
+      "regions": []
+    },
+    {
+      "chrom": "chr17",
+      "pos": 450,
+      "vid": "rs2004",
+      "ref": "G",
+      "alt": "T",
+      "filter_status": "PASS",
+      "vaf": 0.05,
+      "dp": 120,
+      "strand_bias_p": 0.028536,
+      "alt_strand_skew": 1.0,
+      "orientation_skew": 1.0,
+      "evidence_source": "orientation_F1R2_F2R1",
+      "flags": [
+        "OXOG_SUSPECT"
+      ],
+      "regions": []
+    },
+    {
+      "chrom": "chr17",
+      "pos": 550,
+      "vid": "rs2005",
+      "ref": "T",
+      "alt": "G",
+      "filter_status": "PASS",
+      "vaf": 0.22,
+      "dp": 100,
+      "strand_bias_p": 3.3755e-06,
+      "alt_strand_skew": 1.0,
+      "orientation_skew": 0.5,
+      "evidence_source": "orientation_F1R2_F2R1",
+      "flags": [
+        "STRAND_BIAS",
+        "BLINDSPOT:LowMap"
+      ],
+      "regions": [
+        "LowMap"
+      ]
+    },
+    {
+      "chrom": "chr17",
+      "pos": 602,
+      "vid": "rs2006",
+      "ref": "AT",
+      "alt": "A",
+      "filter_status": "PASS",
+      "vaf": 0.45,
+      "dp": 80,
+      "strand_bias_p": 1.0,
+      "alt_strand_skew": 0.5,
+      "orientation_skew": 0.5,
+      "evidence_source": "orientation_F1R2_F2R1",
+      "flags": [
+        "BLINDSPOT:LowMap"
+      ],
+      "regions": [
+        "LowMap"
+      ]
+    }
+  ],
+  "total_flagged_count": 5,
+  "flagged_truncated": false,
+  "runtime_seconds": 0.0094,
+  "overall_status": "FAIL",
+  "exit_code": 1
+}

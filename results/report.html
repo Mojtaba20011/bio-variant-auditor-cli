@@ -57,18 +57,30 @@
   .table-wrap { width: 100%; overflow-x: auto; margin: 12px 0 22px; }
   table {
     width: 100%; border-collapse: collapse; border: 2px solid #d4d4d4;
-    background: #f4f4f4; font-size: 13.5px; font-variant-numeric: tabular-nums; text-shadow: none;
+    background: #f4f4f4; font-size: 13px; font-variant-numeric: tabular-nums; text-shadow: none;
   }
   th, td { border: 2px solid #dcdcdc; padding: 6px 8px; text-align: center; color: #303030; vertical-align: middle; }
   th { font-weight: 700; background: #ebebeb; white-space: nowrap; }
   tbody tr:hover td { background: #ffffff; }
-  table.summary-grid .val { font-size: 15px; font-weight: bold; }
+  table.summary-grid .val { font-size: 14.5px; font-weight: bold; }
   figure { margin: 22px 0 26px; padding: 10px; background: #f8f8f8; border: 2px solid #d4d4d4; text-align: center; }
   figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: #ffffff; cursor: zoom-in; }
   figcaption { font-size: 13.5px; color: #4f4f4f; margin-top: 8px; text-align: left; line-height: 1.48; }
   .badge {
     display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 700;
     white-space: nowrap; border: 1px solid #6b8e78; background: #e8f0eb; color: #21402d;
+  }
+  .badge-context {
+    border-color: #9c7a3c; background: #f5efe1; color: #5c4314;
+  }
+  .badge-na {
+    border-color: #64748b; background: #e2e8f0; color: #334155;
+  }
+  .badge-warn {
+    border-color: #b45309; background: #fef3c7; color: #78350f;
+  }
+  .badge-fail {
+    border-color: #991b1b; background: #fee2e2; color: #7f1d1d;
   }
   footer { margin-top: 38px; padding-top: 16px; border-top: 1px solid #c6c6c6; font-size: 13px; color: #666; text-align: center; }
   .lightbox {
@@ -104,32 +116,32 @@
 <body>
 
 <div class="doc-title-block">
-  <h1>bio-variant-auditor-cli (<code>bva</code> v1.0.0)</h1>
+  <h1>bio-variant-auditor-cli (<code>bva</code> v1.1.0)</h1>
   <p class="doc-author"><b>Mojtaba Rahmati</b> (<a href="mailto:mojtaba.rahmati.2001@gmail.com">mojtaba.rahmati.2001@gmail.com</a>)</p>
-  <p class="doc-affiliation">Constant-Memory O(1)-RAM VCF Auditor &middot; Tan et al. (2015) Normalization &middot; BED Stratification &middot; Diff</p>
-  <p class="doc-date">Reproducible Benchmark Report &middot; <button type="button" class="print-link" onclick="window.print()">Print / Save PDF</button></p>
+  <p class="doc-affiliation">Audit-First Streaming VCF QC &middot; Tan et al. (2015) Normalization &middot; Number=G Multi-Sample &middot; BED Stratification</p>
+  <p class="doc-date">Reproducible Benchmark Report (Beta / Research Use Only) &middot; <button type="button" class="print-link" onclick="window.print()">Print / Save PDF</button></p>
 </div>
 
 <p>
-<b>Summary.</b> This report evaluates <code>bva</code> v1.0.0 on real GRCh38 data (ClinVar <code>chr17+chr10</code>, GIAB <code>HG002 v4.2.1</code>, and <code>CMRG v1.00</code>) paired with a controlled calibration panel for <code>FILTER=PASS</code> artifacts. Normalization and contig canonicalization rescued <b>452,460 / 452,460</b> alleles (100.00%) with 0 false merges. Streaming throughput reached <b>56,949 var/s</b> at <b>0.72 MB</b> peak Python heap.
+<b>Summary.</b> This report evaluates <code>bva</code> v1.1.0 on public GRCh38 data (ClinVar <code>chr17+chr10</code>, GIAB <code>HG002 v4.2.1</code>, and <code>CMRG v1.00</code>) plus a noisy multi-regime artifact screening calibration panel. Representation-mismatch recovery resolved <b>452,460 / 452,460</b> alleles (100.00%) with 0 false merges, and real GIAB normalization achieved <b>100% pass-2 idempotency</b> across 333 CMRG and 2,451 HG002 naturally unnormalized alleles. Full single-pass <code>audit_vcf()</code> (with <code>LowMap+SegDup</code> BEDs) ran at up to <b>26,753 var/s</b> (96.01 MB peak Python heap), compared with <b>164,180 var/s</b> for raw <code>stream_vcf()</code> parsing.
 </p>
 
 <div class="table-wrap">
   <table class="summary-grid" aria-label="Summary metrics">
     <thead>
       <tr>
-        <th>H1 FN Rescued</th>
-        <th>H2 Blind-Spot (CMRG vs. HG002)</th>
-        <th>H3 Recall / Clean FPR</th>
-        <th>Peak Throughput</th>
+        <th>H1 Recovery (ClinVar)</th>
+        <th>H2 Blind-Spot (CMRG vs. Matched / Chr)</th>
+        <th>H3 Noisy Calib. (Strong / Mod / Border)</th>
+        <th>Throughput (stream / full audit)</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td class="val">452,460 / 452,460 (100.00%)</td>
-        <td class="val">19.56% vs. 7.88%</td>
-        <td class="val">100.00% / 0.00%</td>
-        <td class="val">56,949 var/s (0.72 MB)</td>
+        <td class="val">19.56% vs. 7.74% / 7.88%</td>
+        <td class="val">100% / 88% / 55% (FPR 0.00%)</td>
+        <td class="val">164,180 / 26,753 var/s</td>
       </tr>
     </tbody>
   </table>
@@ -139,7 +151,8 @@
   <h2 id="table_of_contents">Table of contents</h2>
   <div class="toc-links">
     <a href="#sec-1">1. Hypothesis benchmark results (H1-H3)</a><br>
-    <a href="#sec-2">2. Benchmark figures</a><br>
+    <a href="#sec-2">2. H2 layer &amp; matched-BED breakdown</a><br>
+    <a href="#sec-3">3. Benchmark figures</a><br>
   </div>
 </div>
 
@@ -150,34 +163,68 @@
     <tbody>
       <tr>
         <td><b>H1</b></td>
-        <td>Real ClinVar chr17+chr10 (452,460 recs) + chr-prefix/unnorm/multi-allelic test</td>
-        <td>Naive Jaccard 0.0000 → Normalized 1.0000 (452,460 FN rescued)</td>
-        <td>0 false merges across 1,000 distinct allele pairs</td>
+        <td>ClinVar chr17+chr10 (452,460 recs, chr-drift) + derived stress panels + real GIAB CMRG/HG002 normalization</td>
+        <td>Naive Jaccard 0.0000 → Normalized 1.0000 (452,460 recovered); GIAB pass-2 unnorm=0</td>
+        <td>0 false merges across 1,000 disjoint allele pairs</td>
         <td><span class="badge">ROBUST</span></td>
       </tr>
       <tr>
         <td><b>H2</b></td>
-        <td>Real GIAB CMRG v1.00 (27,939 PASS) vs. HG002 v4.2.1 chr17+chr10 (317,962 PASS)</td>
-        <td>CMRG LowMap/SegDup = 19.56% vs. HG002 = 7.88% (OR = 2.84, p &lt; 1e-300)</td>
-        <td>Ti/Tv: CMRG 2.20 | HG002 2.23</td>
+        <td>GIAB CMRG v1.00 (27,939 PASS) vs. HG002 v4.2.1 chr17+chr10 (317,962 PASS) &amp; CMRG-BED matched (16,354 PASS)</td>
+        <td>CMRG 19.56% vs. HG002 chr17+10 7.88% (OR = 2.84, p &lt; 1e-300); inside CMRG-BED: 7.74%</td>
+        <td>Ti/Tv: CMRG 2.20 | HG002 2.23; QG4 = NOT_ASSESSED</td>
         <td><span class="badge">ROBUST</span></td>
       </tr>
       <tr>
         <td><b>H3</b></td>
-        <td>Controlled Sensitivity Calibration Panel (60 injected PASS artifacts) vs. real clean HG002 (1,000 SNVs)</td>
-        <td>Artifact recall: 60/60 (100.00%) across SB/FFPE/8-oxoG</td>
-        <td>Clean HG002 FPR = 0/1,000 (0.00%)</td>
-        <td><span class="badge">ROBUST</span></td>
+        <td>Noisy binomial HG002 neg. ctrl (1,000 SNVs, DP 30-150) + multi-regime synthetic panel (120 PASS artifacts)</td>
+        <td>Overall 97/120 (80.83%) — Strong 100.0%, Moderate 87.5%, Borderline 55.0%</td>
+        <td>Noisy HG002 FPR = 0/1,000 (0.00%)</td>
+        <td><span class="badge badge-context">CONTEXT_OR_PROXY_DEPENDENT</span></td>
       </tr>
     </tbody>
   </table>
 </div>
+
 <div class="alert">
-  <b>Scope note.</b> H3 pairs real clean GIAB HG002 calls (negative control) with a <b>Controlled Sensitivity Calibration Panel</b> of synthetic <code>FILTER=PASS</code> FFPE, 8-oxoG, and strand-bias records; it is not a clinical FFPE tumor cohort. Default normalization operates in <code>trimmed_only</code> mode unless <code>--fasta</code> is supplied.
+  <b>Scope &amp; Research Use Only note.</b> H3 is a <b>Controlled Sensitivity &amp; Specificity Calibration Stress Panel</b> using synthetic artifact spike-ins and binomial-sampled negative controls; it is not a clinical FFPE tumor cohort, so its verdict is <code>CONTEXT_OR_PROXY_DEPENDENT</code>. Default normalization uses <code>trimmed_only</code> mode unless <code>--fasta</code> is supplied. <code>bva</code> does not perform clinical variant interpretation or build liftover.
 </div>
 
-<h2 id="sec-2">2. Benchmark figures</h2>
-<figure><img src='figures/fig1_normalization_and_diff_rescue.png' alt='Figure 1. Tan et al. normalization and diff false-negative rescue.' /><figcaption><b>Figure 1.</b> Tan et al. normalization and diff false-negative rescue. <a href='figures/fig1_normalization_and_diff_rescue.svg' target='_blank'>[Vector SVG]</a></figcaption></figure><figure><img src='figures/fig2_giab_stratification_and_gates.png' alt='Figure 2. Real GIAB HG002 v4.2.1 vs. CMRG v1.00 stratification and QG1-QG5 gates.' /><figcaption><b>Figure 2.</b> Real GIAB HG002 v4.2.1 vs. CMRG v1.00 stratification and QG1-QG5 gates. <a href='figures/fig2_giab_stratification_and_gates.svg' target='_blank'>[Vector SVG]</a></figcaption></figure><figure><img src='figures/fig3_artifact_forensics_roc_vaf.png' alt='Figure 3. Artifact forensics: clean HG002 negative controls vs. controlled calibration spike-ins.' /><figcaption><b>Figure 3.</b> Artifact forensics: clean HG002 negative controls vs. controlled calibration spike-ins. <a href='figures/fig3_artifact_forensics_roc_vaf.svg' target='_blank'>[Vector SVG]</a></figcaption></figure><figure><img src='figures/fig4_cli_throughput_and_architecture.png' alt='Figure 4. Constant-memory O(1)-RAM streaming throughput and integrated triage summary.' /><figcaption><b>Figure 4.</b> Constant-memory O(1)-RAM streaming throughput and integrated triage summary. <a href='figures/fig4_cli_throughput_and_architecture.svg' target='_blank'>[Vector SVG]</a></figcaption></figure>
+<h2 id="sec-2">2. H2 layer &amp; matched-BED breakdown</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Stratum</th><th>PASS Variants</th><th>SNV / Indel</th><th>LowMap</th><th>SegDup</th><th>Union</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>CMRG v1.00 (273 genes)</b></td>
+        <td>27,939</td>
+        <td>20,882 / 6,429</td>
+        <td>15.61%</td>
+        <td>11.32%</td>
+        <td>19.56%</td>
+      </tr>
+      <tr>
+        <td><b>HG002 v4.2.1 (CMRG-BED matched)</b></td>
+        <td>16,354</td>
+        <td>14,083 / 2,253</td>
+        <td>5.49%</td>
+        <td>5.33%</td>
+        <td>7.74%</td>
+      </tr>
+      <tr>
+        <td><b>HG002 v4.2.1 (chr17+chr10)</b></td>
+        <td>317,962</td>
+        <td>270,082 / 47,681</td>
+        <td>5.04%</td>
+        <td>4.91%</td>
+        <td>7.88%</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="sec-3">3. Benchmark figures</h2>
+<figure><img src='figures/fig1_normalization_and_diff_rescue.png' alt='Figure 1. Representation-mismatch recovery and real GIAB normalization/multi-allelic idempotency.' /><figcaption><b>Figure 1.</b> Representation-mismatch recovery and real GIAB normalization/multi-allelic idempotency. <a href='figures/fig1_normalization_and_diff_rescue.svg' target='_blank'>[Vector SVG]</a></figcaption></figure><figure><img src='figures/fig2_giab_stratification_and_gates.png' alt='Figure 2. GRCh38 GIAB stratification (including matched CMRG-BED control) and 4-state QG1-QG5 gates.' /><figcaption><b>Figure 2.</b> GRCh38 GIAB stratification (including matched CMRG-BED control) and 4-state QG1-QG5 gates. <a href='figures/fig2_giab_stratification_and_gates.svg' target='_blank'>[Vector SVG]</a></figcaption></figure><figure><img src='figures/fig3_artifact_forensics_roc_vaf.png' alt='Figure 3. Artifact screening calibration: noisy binomial HG002 negative controls vs. multi-regime spike-ins.' /><figcaption><b>Figure 3.</b> Artifact screening calibration: noisy binomial HG002 negative controls vs. multi-regime spike-ins. <a href='figures/fig3_artifact_forensics_roc_vaf.svg' target='_blank'>[Vector SVG]</a></figcaption></figure><figure><img src='figures/fig4_cli_throughput_and_architecture.png' alt='Figure 4. End-to-end streaming throughput &amp; peak Python heap for stream_vcf() vs. full bva audit (with BEDs).' /><figcaption><b>Figure 4.</b> End-to-end streaming throughput &amp; peak Python heap for stream_vcf() vs. full bva audit (with BEDs). <a href='figures/fig4_cli_throughput_and_architecture.svg' target='_blank'>[Vector SVG]</a></figcaption></figure>
 
 <footer>
   Generated by <code>bio_variant_auditor.report.build_portfolio_html_report()</code><br>

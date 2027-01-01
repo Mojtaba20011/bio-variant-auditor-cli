@@ -1,0 +1,19 @@
+##fileformat=VCFv4.2
+##source=bio-variant-auditor-clean-pass-fixture
+##reference=GRCh38
+##contig=<ID=chr10,length=133797422>
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total read depth">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Sample read depth">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths">
+##FORMAT=<ID=ADF,Number=R,Type=Integer,Description="Forward allelic depths">
+##FORMAT=<ID=ADR,Number=R,Type=Integer,Description="Reverse allelic depths">
+##FORMAT=<ID=F1R2,Number=R,Type=Integer,Description="F1R2 read pairs">
+##FORMAT=<ID=F2R1,Number=R,Type=Integer,Description="F2R1 read pairs">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	CLEAN_SAMPLE
+chr10	100	rs9001	A	G	99	PASS	DP=100	GT:DP:AD:ADF:ADR:F1R2:F2R1	0/1:100:50,50:25,25:25,25:25,25:25,25
+chr10	200	rs9002	C	T	99	PASS	DP=100	GT:DP:AD:ADF:ADR:F1R2:F2R1	0/1:100:50,50:25,25:25,25:25,25:25,25
+chr10	300	rs9003	G	A	99	PASS	DP=100	GT:DP:AD:ADF:ADR:F1R2:F2R1	0/1:100:50,50:25,25:25,25:25,25:25,25
+chr10	400	rs9004	T	C	99	PASS	DP=100	GT:DP:AD:ADF:ADR:F1R2:F2R1	0/1:100:50,50:25,25:25,25:25,25:25,25
+chr10	500	rs9005	A	T	99	PASS	DP=100	GT:DP:AD:ADF:ADR:F1R2:F2R1	0/1:100:50,50:25,25:25,25:25,25:25,25
+chr10	600	rs9006	C	A	99	PASS	DP=100	GT:DP:AD:ADF:ADR:F1R2:F2R1	0/1:100:50,50:25,25:25,25:25,25:25,25

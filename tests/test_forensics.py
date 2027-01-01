@@ -145,5 +145,85 @@ def test_audit_no_format_columns_clinvar_style(write_vcf):
     rep = audit_vcf(p)
     assert rep.sample_summary.artifact_evidence_mode == "unavailable"
     assert rep.sample_summary.pass_records == 1
+    qg4 = next(g for g in rep.gates if g.gate_id == "QG4_ARTIFACT_SCREEN")
+    qg5 = next(g for g in rep.gates if g.gate_id == "QG5_STRATIFICATION_RISK")
+    assert qg4.status == GateStatus.NOT_ASSESSED
+    assert qg5.status == GateStatus.NOT_ASSESSED
+    assert "QG4_ARTIFACT_SCREEN" in rep.not_assessed_gates
+    assert "QG5_STRATIFICATION_RISK" in rep.not_assessed_gates
     assert rep.overall_status == GateStatus.PASS
+    assert rep.exit_code == 0
+
+    # --strict-gates promotes QG4 NOT_ASSESSED to WARN (exit code 2)
+    rep_strict = audit_vcf(p, strict_gates=True)
+    qg4_s = next(g for g in rep_strict.gates if g.gate_id == "QG4_ARTIFACT_SCREEN")
+    assert qg4_s.status == GateStatus.WARN
+    assert rep_strict.exit_code == 2
+
+
+def test_audit_min_vaf_actively_flags_low_vaf(write_vcf):
+    p = write_vcf(
+        "low_vaf.vcf",
+        [
+            "chr10\t100\t.\tA\tG\t99\tPASS\tDP=100\tGT:DP:AD\t0/1:100:96,4",
+            "chr10\t200\t.\tC\tT\t99\tPASS\tDP=100\tGT:DP:AD\t0/1:100:50,50",
+        ],
+    )
+    rep = audit_vcf(p, thresholds=AuditThresholds(min_vaf=0.05))
+    assert rep.sample_summary.low_vaf_pass_count == 1
+    assert "LOW_VAF" in rep.flagged_variants[0].flags
+
+    rep_relaxed = audit_vcf(p, thresholds=AuditThresholds(min_vaf=0.02))
+    assert rep_relaxed.sample_summary.low_vaf_pass_count == 0
+
+
+def test_audit_multisample_requires_sample_and_selects_target(write_vcf):
+    import pytest
+
+    hdr = (
+        "##fileformat=VCFv4.2\n"
+        '##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">\n'
+        '##FORMAT=<ID=DP,Number=1,Type=Integer,Description="DP">\n'
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\tS2\n"
+    )
+    p = write_vcf(
+        "two_samples.vcf",
+        ["chr17\t100\t.\tA\tG\t99\tPASS\t.\tGT:DP\t0/1:10\t1/1:80"],
+        header=hdr,
+    )
+    with pytest.raises(ValueError, match="Multi-sample VCF detected"):
+        audit_vcf(p)
+
+    with pytest.raises(ValueError, match="not found"):
+        audit_vcf(p, sample="NOPE")
+
+    r1 = audit_vcf(p, sample="S1")
+    r2 = audit_vcf(p, sample="S2")
+    assert r1.sample_summary.sample_name == "S1"
+    assert r1.sample_summary.dp_p50 == 10.0
+    assert r1.sample_summary.het_calls == 1
+    assert r2.sample_summary.sample_name == "S2"
+    assert r2.sample_summary.dp_p50 == 80.0
+    assert r2.sample_summary.hom_alt_calls == 1
+
+
+def test_audit_reservoir_sampling_unbiased_and_single_pass_sha(write_vcf):
+    from bio_variant_auditor.vcf_io import compute_sha256_and_size
+
+    # First 50 records have DP=10, next 50 have DP=100; reservoir_size=20 must sample BOTH halves
+    lines = [
+        f"chr1\t{i + 1}\t.\tA\tG\t99\tPASS\tDP={10 if i < 50 else 100}\tGT:DP\t0/1:{10 if i < 50 else 100}"
+        for i in range(100)
+    ]
+    p = write_vcf("res.vcf", lines)
+    rep = audit_vcf(p, reservoir_size=20, reservoir_seed=42)
+    exp_sha, exp_sz = compute_sha256_and_size(p)
+    assert rep.sha256 == exp_sha
+    assert rep.size_bytes == exp_sz
+    assert rep.sample_summary.dp_sampling_method == "reservoir_100k"
+    assert rep.sample_summary.dp_total_observed == 100
+    assert rep.sample_summary.dp_sample_n == 20
+    assert rep.sample_summary.dp_p90 == 100.0
+    assert rep.sample_summary.dp_p10 == 10.0
+
 

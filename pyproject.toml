@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bio-variant-auditor"
-version = "1.0.0"
-description = "Audit-first, constant-memory CLI toolkit for clinical & somatic VCF forensics, Tan et al. allele normalization, BED stratification, and concordance diffing."
+version = "1.1.0"
+description = "Audit-first streaming CLI toolkit for clinical & somatic VCF QC, multi-sample Tan et al. allele normalization, Number=G remapping, BED stratification, and concordance diffing."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
@@ -21,7 +21,7 @@ keywords = [
     "ffpe",
 ]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
